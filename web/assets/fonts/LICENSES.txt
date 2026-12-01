@@ -1,0 +1,7 @@
+Fonts bundled with Splinter (self-hosted, unmodified latin subsets as served by Google Fonts):
+
+- Archivo Black — Copyright 2017 The Archivo Black Project Authors. SIL Open Font License 1.1.
+- Instrument Sans — Copyright 2022 The Instrument Sans Project Authors. SIL Open Font License 1.1.
+- IBM Plex Mono — Copyright 2017 IBM Corp. SIL Open Font License 1.1.
+
+License text: https://openfontlicense.org/open-font-license-official-text/

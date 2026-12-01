@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Splinter: find the case inside the MCP failure</title>
+<meta name="description" content="When an MCP tool shows up in one client and disappears in Kiro, Splinter pares the case down, verifies it in fresh runs and hands you a runnable reproduction.">
+<link rel="canonical" href="/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Splinter: find the case inside the failure">
+<meta property="og:description" content="Compare the official MCP SDK client with Kiro, let Kiro Crew pick the first cut, and download a reproduction that was re-run from a clean install.">
+<meta property="og:image" content="/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#100E0C">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/archivo-black-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/styles.css">
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Splinter home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14.2 3.2 7.4 16.4l5.3 12.4-1-11.7z" fill="#F5EBDD"/><path d="M17.4 3.2 25 14.6 16.3 28.8l.9-11.9z" fill="#FF6738"/></svg>
+      <span class="brand-word">SPLIN<span>T</span>ER</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#how" class="hide-sm">How it works</a>
+      <a href="https://github.com/TheWeirdDee/splinter" class="hide-sm">Source</a>
+      <a class="btn btn-primary btn-sm" href="/investigate">Run investigation</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <svg class="creature creature-left drift slow" viewBox="0 0 240 260" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M58 252c-14-52-6-118 62-124 68 6 76 72 62 124" fill="#1a1714"/>
+      <path d="M76 70 64 30l30 26M164 70l12-40-30 26"/>
+      <circle cx="120" cy="92" r="52" fill="#1a1714"/>
+      <path d="M78 74c26-10 58-12 86 0" stroke-dasharray="2 9"/>
+      <path d="M84 70v8M98 66v8M112 64v8M126 64v8M140 66v8M154 70v8" stroke-width="2"/>
+      <circle cx="100" cy="98" r="11" fill="#FF6738" stroke="none"/>
+      <circle cx="141" cy="100" r="6" fill="#FF6738" stroke="none"/>
+      <path d="M104 124c10 6 22 6 32 0"/>
+      <path d="M86 146h-10M86 154h-12M154 146h10" stroke-width="5"/>
+      <path d="M166 170c18-6 30-12 40-26"/>
+      <circle cx="214" cy="128" r="18" fill="#100E0C"/>
+      <path d="M206 120l12 12" stroke-width="2" opacity=".6"/>
+      <path d="M92 196c10 8 22 10 30 4" stroke-dasharray="3 7"/>
+    </svg>
+    <svg class="creature creature-right drift" viewBox="0 0 220 210" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M110 60C78 18 22 18 14 54c-6 30 40 46 92 34" fill="#1a1714"/>
+      <path d="M110 60c32-42 88-42 96-6 6 30-40 46-92 34" fill="#1a1714"/>
+      <path d="M106 96c-34 8-62 30-58 56 18 6 44-14 58-40M114 96c34 8 62 30 58 56-18 6-44-14-58-40" fill="#1a1714"/>
+      <rect x="34" y="40" width="26" height="20" rx="3" transform="rotate(-12 47 50)" stroke-dasharray="3 5"/>
+      <path d="M150 52l26 12" stroke-dasharray="2 6"/>
+      <ellipse cx="110" cy="92" rx="10" ry="34" fill="#100E0C"/>
+      <path d="M104 60c-6-20-20-30-32-30M116 60c6-20 20-30 32-30"/>
+      <circle cx="105" cy="68" r="3.5" fill="#FF6738" stroke="none"/>
+      <circle cx="115" cy="68" r="3.5" fill="#FF6738" stroke="none"/>
+      <path d="M110 126v50" stroke-width="1.5" stroke-dasharray="4 4"/>
+      <path d="M106 176l-4 18 10 12 2-26z" fill="#FF6738" stroke="none"/>
+    </svg>
+    <div class="wrap">
+      <p class="eyebrow"><i aria-hidden="true"></i> MCP reproduction for Kiro</p>
+      <h1>Find the case <em>inside</em> the failure.</h1>
+      <p class="lede">When an MCP tool shows up in one client and disappears in Kiro, Splinter pares down the case and verifies a runnable handoff.</p>
+      <div class="ctas">
+        <a class="btn btn-primary" href="/investigate">Run investigation</a>
+        <a class="btn btn-ghost" href="#how">How it works</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECORDED-RUN:SHOWCASE (filled from a real recorded run by scripts/bake-recorded.mjs; absent until one exists) -->
+
+  <section id="features">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="kicker">What you get</p>
+        <h2>From “works in one client” to a case a maintainer can run.</h2>
+      </div>
+      <div class="features">
+        <article class="tile reveal">
+          <svg class="glyph" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="4" y="8" width="14" height="28" rx="3"/><rect x="26" y="8" width="14" height="28" rx="3"/><path d="M18 22h8" stroke-dasharray="2 3"/></svg>
+          <h3>Two clients, one server</h3>
+          <p>The same stdio MCP server runs under the official MCP TypeScript SDK client and under Kiro CLI, in fresh processes. The server's own request log records which tools each client actually called, so the result never rests on what a model says.</p>
+        </article>
+        <article class="tile reveal">
+          <svg class="glyph" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M8 34 30 12M26 8l10 10M12 26l6 6"/><circle cx="34" cy="34" r="4"/></svg>
+          <h3>Crew picks the first cut</h3>
+          <p>One Kiro Crew task reads the sanitised evidence and proposes which tools or schema fields are irrelevant. Splinter checks the proposal against an allowed list, runs it, and keeps the cut only if the exact same failure survives.</p>
+        </article>
+        <article class="tile reveal">
+          <svg class="glyph" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M8 12h28v24H8z"/><path d="M8 12l6-6h16l6 6M16 24l5 5 9-10"/></svg>
+          <h3>A handoff that runs</h3>
+          <p>The reduced case ships as a ZIP with pinned dependencies, the predicate, and redacted evidence. Splinter installs that exact ZIP in an empty directory and re-runs it before it offers you the download.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECORDED-RUN:DEEPDIVE -->
+
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <p class="kicker">How it works</p>
+        <h2>Four steps, one fixed question.</h2>
+        <p class="muted">The question never changes during a run: does the reference client list and call the tool while Kiro calls the control tool from the same server but never calls this one?</p>
+      </div>
+      <ol class="steps">
+        <li class="reveal"><div><h3>Baseline</h3><p>Three fresh paired runs of the original case. All three must show the same failure, or Splinter stops and says why: missing evidence, timeouts and account problems are reported as such, never counted as the bug.</p></div></li>
+        <li class="reveal"><div><h3>Crew proposal</h3><p>A real Kiro Crew task suggests the first removal. Its output is parsed and validated; anything outside the allowed vocabulary is rejected with a reason.</p></div></li>
+        <li class="reveal"><div><h3>Reduction</h3><p>Delta debugging removes tools and schema fields while the failure holds, then checks every single remaining removal. If each one makes the failure disappear, the result is marked 1-minimal for that grammar; otherwise it says so.</p></div></li>
+        <li class="reveal"><div><h3>Verify and export</h3><p>The smaller case is re-run in three new paired runs, packaged, scanned for private data, installed from the ZIP in a clean directory and run again. Only then is the download offered.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- RECORDED-RUN:WORKFLOW -->
+
+  <section class="cta-band">
+    <div class="wrap">
+      <h2 class="reveal">Watch the case come apart.</h2>
+      <p class="muted reveal">The hosted app runs one approved case end to end with real Kiro and real Kiro Crew.</p>
+      <div class="ctas reveal"><a class="btn btn-primary" href="/investigate">Run investigation</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Splinter · MIT licensed · Not affiliated with or endorsed by Kiro or AWS.</p>
+    <nav aria-label="Footer">
+      <a href="https://github.com/TheWeirdDee/splinter">Source</a>
+      <a href="https://github.com/TheWeirdDee/splinter#run-it-yourself">Setup</a>
+      <a href="https://github.com/TheWeirdDee/splinter#data-and-secrets">Data notes</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

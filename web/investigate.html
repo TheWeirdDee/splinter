@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run investigation · Splinter</title>
+<meta name="description" content="Run Splinter's approved MCP tool-discovery case against the official MCP SDK client and Kiro CLI, watch the reduction, and download the verified reproduction.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Run an investigation · Splinter">
+<meta property="og:description" content="Real Kiro, a real Kiro Crew task, and a reproduction re-run from a clean install.">
+<meta property="og:image" content="/assets/og.png">
+<meta name="theme-color" content="#100E0C">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="stylesheet" href="/assets/styles.css">
+<script src="/assets/site.js" defer></script>
+<script src="/assets/investigate.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Splinter home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14.2 3.2 7.4 16.4l5.3 12.4-1-11.7z" fill="#F5EBDD"/><path d="M17.4 3.2 25 14.6 16.3 28.8l.9-11.9z" fill="#FF6738"/></svg>
+      <span class="brand-word">SPLIN<span>T</span>ER</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/#how" class="hide-sm">How it works</a>
+      <a href="https://github.com/TheWeirdDee/splinter" class="hide-sm">Source</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="workspace">
+  <div class="wrap">
+    <noscript><div class="notice"><p>The investigation workspace needs JavaScript to start runs and stream their progress. The <a href="https://github.com/TheWeirdDee/splinter">source and setup instructions</a> work without it.</p></div></noscript>
+
+    <div class="ws-head">
+      <div>
+        <p class="kicker">Investigation</p>
+        <h1 id="case-title">Loading the approved case…</h1>
+        <p id="case-summary" class="muted"></p>
+      </div>
+      <div><span id="run-status" class="status" role="status" aria-live="polite">Not started</span></div>
+    </div>
+
+    <div id="notice" class="notice hidden" role="alert"><p id="notice-text"></p></div>
+
+    <section class="panel" aria-labelledby="case-h" id="case-panel">
+      <h2 id="case-h">The case</h2>
+      <dl class="kv" id="case-facts"></dl>
+      <p class="small muted" id="hosted-note">Hosted runs execute this one approved case on Splinter's server with Splinter's own Kiro account. Nothing you type is executed.</p>
+      <p><button id="run-btn" class="btn btn-primary" type="button" disabled>Run investigation</button></p>
+    </section>
+
+    <div id="run-area" class="hidden">
+      <section class="panel" aria-labelledby="prog-h">
+        <h2 id="prog-h">Progress</h2>
+        <p class="small muted">Run <code id="run-id"></code> · <a id="run-link" href="#">permalink</a></p>
+        <ol class="timeline" id="timeline" aria-live="polite" aria-relevant="additions"></ol>
+      </section>
+
+      <div class="grid-2">
+        <section class="panel side" aria-labelledby="ref-h">
+          <h3 id="ref-h">Reference client <span class="tag" id="ref-ver"></span></h3>
+          <p class="small muted">Official MCP TypeScript SDK, fresh process per run.</p>
+          <div id="ref-out" class="outcome">Not observed yet.</div>
+        </section>
+        <section class="panel side" aria-labelledby="kiro-h">
+          <h3 id="kiro-h">Kiro CLI <span class="tag" id="kiro-ver"></span></h3>
+          <p class="small muted">Real headless Kiro, fresh workspace per run. Calls are read from the server's own log.</p>
+          <div id="kiro-out" class="outcome">Not observed yet.</div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="crew-h" id="crew-panel">
+        <h2 id="crew-h">Kiro Crew proposal</h2>
+        <div id="crew-out" class="muted">Waiting for the baseline to finish.</div>
+      </section>
+
+      <section class="panel" aria-labelledby="trials-h">
+        <h2 id="trials-h">Reduction trials</h2>
+        <div class="scroll-x" role="region" aria-label="Reduction trials table" tabindex="0">
+          <table class="trials">
+            <thead><tr><th scope="col">#</th><th scope="col">Source</th><th scope="col">Removing</th><th scope="col">Result</th></tr></thead>
+            <tbody id="trials"><tr><td colspan="4" class="muted">No trials yet.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel hidden" aria-labelledby="result-h" id="result-panel">
+        <h2 id="result-h">Result</h2>
+        <div id="result-out"></div>
+        <div class="diff hidden" id="diff">
+          <div><h3>Before</h3><pre id="before" tabindex="0" aria-label="Original tool list"></pre></div>
+          <div><h3>After</h3><pre id="after" tabindex="0" aria-label="Reduced tool list"></pre></div>
+        </div>
+        <div id="export-out"></div>
+        <details id="raw"><summary>Raw evidence (redacted)</summary><pre id="raw-pre"></pre></details>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Splinter · MIT licensed · Not affiliated with or endorsed by Kiro or AWS. Run records are kept for 14 days.</p>
+    <nav aria-label="Footer"><a href="/">Home</a><a href="https://github.com/TheWeirdDee/splinter">Source</a></nav>
+  </div>
+</footer>
+</body>
+</html>
