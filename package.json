@@ -10,6 +10,7 @@
   },
   "scripts": {
     "start": "node server/index.mjs",
+    "dev": "node --watch server/index.mjs",
     "test": "node --test test/*.test.mjs",
     "test:unit": "node --test test/core.test.mjs test/server.test.mjs",
     "test:integration": "node --test test/integration.test.mjs",
