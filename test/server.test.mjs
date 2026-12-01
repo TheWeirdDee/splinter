@@ -1,0 +1,76 @@
+// HTTP surface tests: public input restrictions, error shapes, static routing and security headers.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dataDir = mkdtempSync(join(tmpdir(), 'splinter-srv-'));
+process.env.SPLINTER_DATA_DIR = dataDir;
+process.env.SPLINTER_KIRO_BIN = '/nonexistent/kiro-cli';
+process.env.SPLINTER_CREW_URL = 'http://127.0.0.1:9';
+const { createApp } = await import('../server/index.mjs');
+let server;
+let base;
+before(async () => {
+  server = createApp();
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => { server.close(); rmSync(dataDir, { recursive: true, force: true }); });
+
+const post = (body, headers = { 'content-type': 'application/json' }) => fetch(`${base}/api/runs`, { method: 'POST', headers, body });
+
+test('health and readiness never fake availability', async () => {
+  assert.equal((await (await fetch(`${base}/api/health`)).json()).ok, true);
+  const r = await (await fetch(`${base}/api/ready`)).json();
+  assert.equal(r.kiro.installed, false);
+  assert.equal(r.crew.reachable, false);
+});
+
+test('start accepts only {caseId} as JSON', async () => {
+  let r = await post('{"caseId":"x","cmd":"rm -rf /"}');
+  assert.equal(r.status, 400);
+  assert.equal((await r.json()).error.code, 'INVALID_INPUT');
+  r = await post('{"caseId":5}');
+  assert.equal(r.status, 400);
+  r = await post('[]');
+  assert.equal(r.status, 400);
+  r = await post('not json');
+  assert.equal(r.status, 400);
+  r = await post('{"caseId":"x"}', { 'content-type': 'text/plain' });
+  assert.equal(r.status, 415);
+  r = await post(JSON.stringify({ caseId: 'x'.repeat(5000) }));
+  assert.equal(r.status, 413);
+  r = await post('{"caseId":"does-not-exist"}');
+  assert.equal(r.status, 404);
+});
+
+test('unknown and malformed run IDs return the same 404', async () => {
+  for (const id of ['00000000-0000-4000-8000-000000000000', '..%2F..%2Fetc', 'abc']) {
+    const r = await fetch(`${base}/api/runs/${id}`);
+    assert.equal(r.status, 404);
+    assert.equal((await r.json()).error.code, 'NOT_FOUND');
+  }
+  const a = await fetch(`${base}/api/runs/00000000-0000-4000-8000-000000000000/artifact`);
+  assert.equal(a.status, 404);
+});
+
+test('static pages carry security headers; traversal and unknown paths get the 404 page', async () => {
+  const home = await fetch(`${base}/`);
+  assert.equal(home.status, 200);
+  assert.match(home.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(home.headers.get('x-content-type-options'), 'nosniff');
+  for (const p of ['/nope', '/../package.json', '/%2e%2e/package.json', '/_private.html']) {
+    const r = await fetch(`${base}${p}`);
+    assert.equal(r.status, 404, p);
+    assert.match(r.headers.get('content-type'), /text\/html/);
+  }
+  const inv = await fetch(`${base}/runs/00000000-0000-4000-8000-000000000000`);
+  assert.equal(inv.status, 200); // the page loads and shows "Investigation not found" from the API
+});
+
+test('non-GET methods on pages are refused', async () => {
+  const r = await fetch(`${base}/`, { method: 'DELETE' });
+  assert.equal(r.status, 405);
+});

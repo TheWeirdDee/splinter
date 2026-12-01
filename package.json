@@ -1,0 +1,22 @@
+{
+  "name": "splinter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Splinter: when an MCP tool shows up in one client and disappears in Kiro, pare the case down and verify a runnable handoff.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:unit": "node --test test/core.test.mjs test/server.test.mjs",
+    "test:integration": "node --test test/integration.test.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "3.25.76"
+  }
+}

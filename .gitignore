@@ -1,0 +1,14 @@
+# Private planning documents
+Splinter_PRD.md
+.private/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies, runtime data, local artifacts
+node_modules/
+.data/
+*.zip
+*.log
