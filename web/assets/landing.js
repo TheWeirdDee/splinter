@@ -83,8 +83,7 @@
     .to($$('.note-arrow .draw').map(prepDraw), { strokeDashoffset: 0, duration: 0.6, stagger: 0.25, ease: 'power2.out' }, '<')
     .from('.sticky', { y: -120, rotate: -22, opacity: 0, duration: 1.3, ease: 'elastic.out(1, 0.6)' }, '-=1')
     .from('.checklist li', { x: 40, opacity: 0, duration: 0.6, stagger: 0.09 }, '-=1.1')
-    .to($$('.checklist .tick').map(prepDraw), { strokeDashoffset: 0, duration: 0.35, stagger: 0.1, ease: 'power1.out' }, '-=0.6')
-    .from('.scroll-cue', { opacity: 0, y: 10, duration: 0.8 }, '-=0.3');
+    .to($$('.checklist .tick').map(prepDraw), { strokeDashoffset: 0, duration: 0.35, stagger: 0.1, ease: 'power1.out' }, '-=0.6');
 
   // flying shard along the dashed path (positions from the path geometry, written as an SVG transform attribute)
   const path = $('#flight-path');
@@ -106,7 +105,7 @@
       .to('.sticky', { x: -220, y: 140, rotate: -28, ease: 'none' }, 0)
       .to('.checklist', { x: 220, y: 120, rotate: 14, ease: 'none' }, 0)
       .to('.flight', { y: -160, opacity: 0, ease: 'none' }, 0)
-      .to('.hero-note, .scroll-cue', { opacity: 0, ease: 'none' }, 0);
+      .to('.hero-note', { opacity: 0, ease: 'none' }, 0);
   }
 
   // ---------- section headlines rise out of a mask; small copy blurs in ----------
