@@ -33,7 +33,9 @@ for (const [dep, ver] of Object.entries(tpl.dependencies)) {
 const text = files.filter((f) => ['.mjs', '.js', '.json', '.md', '.html', '.css', '.txt', '.example', '.yml', '.yaml', '.svg'].includes(extname(f)) && !f.endsWith('package-lock.json'));
 // The scanner flags email addresses and home paths; these files are allowed to mention them as examples or rules.
 const RULE_FILES = new Set(['engine/export.mjs', 'test/core.test.mjs', 'scripts/check.mjs']);
-const findings = scanFiles(text.filter((f) => !RULE_FILES.has(relative(root, f).split('\\').join('/'))).map((f) => ({ name: relative(root, f), data: readFileSync(f) })), {});
+// Vendored third-party bundles (web/assets/vendor) are unmodified upstream files, documented in vendor/README.txt.
+const scanned = text.filter((f) => { const r = relative(root, f).split('\\').join('/'); return !RULE_FILES.has(r) && !r.startsWith('web/assets/vendor/'); });
+const findings = scanFiles(scanned.map((f) => ({ name: relative(root, f), data: readFileSync(f) })), {});
 for (const x of findings) fail(`scan ${x.rule} in ${x.file}`);
 
 if (failures) { console.error(`${failures} check(s) failed`); process.exit(1); }

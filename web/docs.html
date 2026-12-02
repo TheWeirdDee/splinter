@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docs · Splinter</title>
+<meta name="description" content="How Splinter compares the official MCP SDK client with Kiro CLI, reduces the case, verifies it and exports a runnable reproduction: setup, configuration, predicate, reduction, export format and API.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="/docs">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Splinter docs">
+<meta property="og:description" content="Setup, configuration, the failure predicate, reduction grammar, export format, reproduction exit codes and the HTTP API.">
+<meta property="og:image" content="/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#100E0C">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/assets/styles.css">
+<link rel="stylesheet" href="/assets/docs.css">
+<script src="/assets/site.js" defer></script>
+<script src="/assets/docs.js" defer></script>
+</head>
+<body class="docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap"><a class="brand" href="/" aria-label="Splinter home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14.2 3.2 7.4 16.4l5.3 12.4-1-11.7z" fill="#F5EBDD"/><path d="M17.4 3.2 25 14.6 16.3 28.8l.9-11.9z" fill="#FF6738"/></svg><span class="brand-word">Splinter</span></a><nav class="nav" aria-label="Main"><a href="/#how">How it works</a><a href="/#who">Who it's for</a><a href="/docs" aria-current="page">Docs</a><a href="/#faq">FAQ</a></nav><a class="btn btn-light btn-sm header-cta" href="/investigate">Run investigation <span aria-hidden="true">→</span></a></div></header>
+
+<div class="docs-shell">
+  <details class="docs-menu">
+    <summary>On this page</summary>
+    <nav aria-label="Documentation sections (compact)">
+      <ol class="docs-links">
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#quick-start">Quick start</a></li>
+        <li><a href="#run-locally">Run locally</a></li>
+        <li><a href="#configuration">Configuration</a></li>
+        <li><a href="#how-a-run-works">How a run works</a></li>
+        <li><a href="#predicate">The predicate</a></li>
+        <li><a href="#reduction">Reduction</a></li>
+        <li><a href="#kiro-crew">Kiro Crew</a></li>
+        <li><a href="#export">Export package</a></li>
+        <li><a href="#reproduce">Reproduce</a></li>
+        <li><a href="#api">HTTP API</a></li>
+        <li><a href="#cases">Cases</a></li>
+        <li><a href="#data-and-secrets">Data and secrets</a></li>
+        <li><a href="#limits">Limits</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+      </ol>
+    </nav>
+  </details>
+
+  <aside class="docs-side">
+    <nav aria-label="Documentation sections">
+      <p class="docs-side-title">Getting started</p>
+      <ol class="docs-links">
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#quick-start">Quick start</a></li>
+        <li><a href="#run-locally">Run locally</a></li>
+        <li><a href="#configuration">Configuration</a></li>
+      </ol>
+      <p class="docs-side-title">Concepts</p>
+      <ol class="docs-links">
+        <li><a href="#how-a-run-works">How a run works</a></li>
+        <li><a href="#predicate">The predicate</a></li>
+        <li><a href="#reduction">Reduction</a></li>
+        <li><a href="#kiro-crew">Kiro Crew</a></li>
+      </ol>
+      <p class="docs-side-title">Output</p>
+      <ol class="docs-links">
+        <li><a href="#export">Export package</a></li>
+        <li><a href="#reproduce">Reproduce</a></li>
+      </ol>
+      <p class="docs-side-title">Reference</p>
+      <ol class="docs-links">
+        <li><a href="#api">HTTP API</a></li>
+        <li><a href="#cases">Cases</a></li>
+        <li><a href="#data-and-secrets">Data and secrets</a></li>
+        <li><a href="#limits">Limits</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+      </ol>
+    </nav>
+  </aside>
+
+  <main id="main" class="docs-main">
+    <header class="docs-hero">
+      <p class="kicker">Documentation</p>
+      <h1>Splinter docs</h1>
+      <p class="docs-lede">Everything Splinter does, how to run it yourself, and exactly what counts as evidence. This page describes the code in the <a href="https://github.com/TheWeirdDee/splinter">public repository</a>.</p>
+    </header>
+
+    <!-- ================= OVERVIEW ================= -->
+    <section id="overview" class="doc-sec">
+      <h2>Overview</h2>
+      <p>Splinter investigates one specific kind of MCP interoperability failure: a tool that the official MCP TypeScript SDK client can list and call, but that Kiro CLI never calls, even though Kiro connects to the same stdio server and calls a different tool from it.</p>
+      <p>For one approved case, Splinter:</p>
+      <ol class="doc-steps">
+        <li><b>Compares</b> the reference client and real Kiro CLI against Splinter's probe server, in fresh processes, several times.</li>
+        <li><b>Asks Kiro Crew</b> for one proposal of what to remove first, and validates it.</li>
+        <li><b>Reduces</b> the tool list with delta debugging while the same failure holds, then checks every remaining unit on its own.</li>
+        <li><b>Re-verifies</b> the reduced case in fresh runs.</li>
+        <li><b>Exports</b> a ZIP, scans it, installs it in an empty directory and runs it again before offering it for download.</li>
+      </ol>
+      <div class="callout">
+        <p class="callout-title">Evidence comes from the server, not from the model</p>
+        <p>Splinter's probe server writes every <code>tools/list</code> and <code>tools/call</code> it receives to its own log, tagged with the process and the client that sent it. Whether Kiro "called the tool" is read from that log. What the model writes is kept only as narration.</p>
+      </div>
+      <p>Splinter is not a general MCP debugger. It supports one transport (stdio), one reference client, one predicate and one hosted case at a time.</p>
+    </section>
+
+    <!-- ================= QUICK START ================= -->
+    <section id="quick-start" class="doc-sec">
+      <h2>Quick start (hosted)</h2>
+      <ol class="doc-steps">
+        <li>Open <a href="/investigate">/investigate</a>. The page loads the approved case from <code>/api/cases</code> and shows its tools, target and control.</li>
+        <li>Press <b>Run investigation</b>. The browser sends only the case ID; nothing you type is executed.</li>
+        <li>The page switches to a permanent run link, <code>/runs/&lt;id&gt;</code>, and streams progress. You can reload or share the link while the run is retained.</li>
+        <li>Watch the reference and Kiro outcomes, the Crew proposal and whether it was kept, and each reduction trial.</li>
+        <li>If the reduced case is verified, download the ZIP and the issue draft.</li>
+      </ol>
+      <div class="callout callout-warn">
+        <p class="callout-title">A hosted run needs an approved case</p>
+        <p>The hosted app only runs a case whose baseline has been verified against real Kiro and that is marked <code>"hosted": true</code>. Until one is published, <a href="/investigate">/investigate</a> says so and the Run button stays disabled.</p>
+      </div>
+      <p>If someone else already started the same case, pressing Run attaches you to that run instead of starting a second one.</p>
+    </section>
+
+    <!-- ================= RUN LOCALLY ================= -->
+    <section id="run-locally" class="doc-sec">
+      <h2>Run locally</h2>
+      <h3>Prerequisites</h3>
+      <ul>
+        <li>Linux, macOS or WSL. The Kiro adapter uses POSIX process groups; Windows itself is not supported for runs.</li>
+        <li>Node.js 22 or newer, and npm.</li>
+        <li>Kiro CLI installed and signed in (<code>kiro-cli login</code>), on an account that can use MCP. Runs use that account's Kiro credits.</li>
+        <li>Optional: a Kiro Crew gateway on the same machine for the Crew step. Without it, the Crew step is recorded as failed and the reducer continues on its own.</li>
+      </ul>
+      <h3>Install and start</h3>
+      <div class="codeblock"><div class="codeblock-head"><span>bash</span></div><pre tabindex="0"><code>git clone https://github.com/TheWeirdDee/splinter
+cd splinter
+npm ci
+cp .env.example .env        # then edit .env; never commit it
+node --env-file=.env server/index.mjs</code></pre></div>
+      <p>The server listens on <code>http://localhost:8080</code> by default. <code>npm start</code> and <code>npm run dev</code> (restarts on code changes) start the same server but do not read <code>.env</code> by themselves: export the variables in your shell first, or use the <code>--env-file</code> form above.</p>
+      <h3>Checks and tests</h3>
+      <div class="codeblock"><div class="codeblock-head"><span>bash</span></div><pre tabindex="0"><code>npm run check              # syntax, case definitions, lockfile pins, secret scan
+npm run test:unit          # core logic and server
+npm run test:integration   # full pipeline with a test fixture in place of Kiro (POSIX only)</code></pre></div>
+      <div class="callout">
+        <p class="callout-title">Fixtures are for tests only</p>
+        <p>The integration tests replace Kiro with <code>test/fixtures/fake-kiro.mjs</code> to exercise reduction, proposal handling and clean-room export. Their results say nothing about how real Kiro behaves.</p>
+      </div>
+    </section>
+
+    <!-- ================= CONFIGURATION ================= -->
+    <section id="configuration" class="doc-sec">
+      <h2>Configuration</h2>
+      <p>All configuration is environment variables. Values marked <span class="tag-secret">secret</span> belong in your host's secret storage, never in the repository.</p>
+      <div class="table-wrap" role="region" aria-label="Environment variables" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>PORT</code></td><td><code>8080</code></td><td>HTTP port.</td></tr>
+            <tr><td><code>HOST</code></td><td><code>0.0.0.0</code></td><td>Bind address.</td></tr>
+            <tr><td><code>SPLINTER_DATA_DIR</code></td><td><code>./.data</code></td><td>Where run records and verified ZIPs are stored. Use a persistent volume when hosted.</td></tr>
+            <tr><td><code>SPLINTER_MAX_ACTIVE</code></td><td><code>1</code></td><td>Investigations that may run at once.</td></tr>
+            <tr><td><code>SPLINTER_STARTS_PER_HOUR</code></td><td><code>6</code></td><td>New runs allowed per client address per hour.</td></tr>
+            <tr><td><code>SPLINTER_RETENTION_DAYS</code></td><td><code>14</code></td><td>Finished runs older than this are deleted.</td></tr>
+            <tr><td><code>SPLINTER_TRUST_PROXY</code></td><td><code>0</code></td><td>Set to <code>1</code> only behind a proxy that sets <code>X-Forwarded-For</code>; used for rate limiting.</td></tr>
+            <tr><td><code>SPLINTER_PUBLIC_URL</code></td><td>empty</td><td>The public origin. Read but not currently used to build links.</td></tr>
+            <tr><td><code>SPLINTER_KIRO_BIN</code></td><td><code>kiro-cli</code></td><td>Kiro CLI executable.</td></tr>
+            <tr><td><code>SPLINTER_KIRO_MODEL</code></td><td>empty</td><td>Optional model passed as <code>--model</code>.</td></tr>
+            <tr><td><code>KIRO_API_KEY</code> <span class="tag-secret">secret</span></td><td>empty</td><td>Passed to Kiro CLI for headless sign-in. Runs consume the key owner's Kiro credits.</td></tr>
+            <tr><td><code>KIRO_HOME</code></td><td>empty</td><td>Passed through to Kiro CLI if set.</td></tr>
+            <tr><td><code>SPLINTER_CREW_URL</code></td><td><code>http://127.0.0.1:5476</code></td><td>Kiro Crew gateway (loopback).</td></tr>
+            <tr><td><code>SPLINTER_CREW_AGENT</code></td><td>empty</td><td>Optional Crew agent name for the proposal task.</td></tr>
+            <tr><td><code>SPLINTER_CREW_TIMEOUT_MS</code></td><td><code>300000</code></td><td>How long to wait for the Crew task.</td></tr>
+            <tr><td><code>KIROCREW_INTERNAL_SECRET</code> <span class="tag-secret">secret</span></td><td>empty</td><td>Sent as <code>X-Internal-Secret</code> to the Crew gateway. Never sent to a browser.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= HOW A RUN WORKS ================= -->
+    <section id="how-a-run-works" class="doc-sec">
+      <h2>How a run works</h2>
+      <p>Every step emits an event that is written to disk before any browser sees it. A <em>paired repetition</em> means: start the reference client in a fresh process against the case, then start Kiro CLI in a fresh temporary workspace against the same case, and evaluate the predicate on both observations.</p>
+      <ol class="doc-flow">
+        <li><b>Baseline.</b> <code>verifyRepetitions</code> paired runs of the original case. If they all show the failure, continue. If they all show no failure, the run ends as <code>completed_no_divergence</code>. Anything else ends as <code>inconclusive</code> and nothing is reduced.</li>
+        <li><b>Crew.</b> One Kiro Crew task receives sanitised evidence and the list of removable units and proposes removals. The proposal is validated (see <a href="#kiro-crew">Kiro Crew</a>).</li>
+        <li><b>Reducing.</b> A valid proposal is the first experiment. Then delta debugging and single-unit neighbour checks run within the trial budget (see <a href="#reduction">Reduction</a>).</li>
+        <li><b>Verifying.</b> The reduced case gets <code>verifyRepetitions</code> new paired runs, with no cached results. All must show the same failure, or the run ends as <code>inconclusive</code>.</li>
+        <li><b>Exporting.</b> The package is built, scanned and verified in a clean room (see <a href="#export">Export package</a>). Only a <code>verified</code> package can be downloaded.</li>
+      </ol>
+      <h3>Run states</h3>
+      <div class="table-wrap" role="region" aria-label="Run states" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">State</th><th scope="col">Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>queued</code></td><td>Created, not started yet.</td></tr>
+            <tr><td><code>baseline</code>, <code>crew</code>, <code>reducing</code>, <code>verifying</code>, <code>exporting</code></td><td>In progress at that stage.</td></tr>
+            <tr><td><code>completed_reproduced</code></td><td>The reduced case reproduced in every fresh run. Check <code>artifact.status</code> for the package result.</td></tr>
+            <tr><td><code>completed_no_divergence</code></td><td>The baseline showed no client-specific difference.</td></tr>
+            <tr><td><code>inconclusive</code></td><td>Evidence was missing, mixed or unresolved. The message says why.</td></tr>
+            <tr><td><code>cancelled</code></td><td>Stopped before finishing.</td></tr>
+            <tr><td><code>failed</code></td><td>Internal error, or the server restarted mid-run (<code>WORKER_LOST</code>). Evidence gathered so far is kept.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= PREDICATE ================= -->
+    <section id="predicate" class="doc-sec">
+      <h2>The predicate</h2>
+      <p>Each case has one immutable predicate, built from its target tool <em>T</em> and control tool <em>C</em> and hashed when the case loads. It never changes during a run.</p>
+      <div class="codeblock"><div class="codeblock-head"><span>predicate.json</span></div><pre tabindex="0"><code>{
+  "version": 1,
+  "kind": "tool_presence_divergence",
+  "stage": "tools_list",
+  "tool": "&lt;T&gt;",
+  "control": "&lt;C&gt;",
+  "reference": { "exposed": true, "called": true },
+  "target": { "controlCalled": true, "targetCalled": false },
+  "repetitions": 3
+}</code></pre></div>
+      <p>In words: the reference client lists <em>T</em> and successfully calls it (the call returns <code>splinter-probe:T:ok</code>). In the same run, Kiro requests <code>tools/list</code> from the server and calls <em>C</em>, but never calls <em>T</em>. The control tool shows that Kiro reached the server and followed the instruction; without it, a missing call proves nothing.</p>
+      <h3>Verdict for one paired repetition</h3>
+      <p>Checks are applied in this order:</p>
+      <div class="table-wrap" role="region" aria-label="Verdict rules" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Condition</th><th scope="col">Verdict</th></tr></thead>
+          <tbody>
+            <tr><td>Reference status is not <code>observed</code> (failed, timeout)</td><td><code>UNRESOLVED</code></td></tr>
+            <tr><td>Kiro status is not <code>observed</code> (auth, policy, startup failure, timeout, error)</td><td><code>UNRESOLVED</code></td></tr>
+            <tr><td>Kiro never requested <code>tools/list</code></td><td><code>UNRESOLVED</code></td></tr>
+            <tr><td>Reference did not list or did not call <em>T</em></td><td><code>DIFFERENT_OR_PASS</code></td></tr>
+            <tr><td>Kiro did not call <em>C</em></td><td><code>UNRESOLVED</code></td></tr>
+            <tr><td>Kiro called <em>T</em></td><td><code>DIFFERENT_OR_PASS</code></td></tr>
+            <tr><td>Otherwise</td><td><code>SAME_FAILURE</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Combining repetitions</h3>
+      <p>All or nothing: if every repetition is <code>SAME_FAILURE</code> the result is <code>SAME_FAILURE</code>; if every one is <code>DIFFERENT_OR_PASS</code> it is <code>DIFFERENT_OR_PASS</code>; any mix, or any <code>UNRESOLVED</code>, is <code>UNRESOLVED</code>. A missing observation is never counted as the bug.</p>
+    </section>
+
+    <!-- ================= REDUCTION ================= -->
+    <section id="reduction" class="doc-sec">
+      <h2>Reduction</h2>
+      <h3>Unit grammar <code>discovery-units/1</code></h3>
+      <p>The case's tool list is split into removable units with stable, sorted IDs:</p>
+      <div class="table-wrap" role="region" aria-label="Unit kinds" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Unit ID</th><th scope="col">Removes</th></tr></thead>
+          <tbody>
+            <tr><td><code>tool:&lt;name&gt;</code></td><td>A whole tool. Never the target or the control.</td></tr>
+            <tr><td><code>field:&lt;T&gt;:&lt;key&gt;</code></td><td>A top-level field of the target tool: <code>description</code>, <code>title</code>, <code>annotations</code>, <code>outputSchema</code>, <code>_meta</code>.</td></tr>
+            <tr><td><code>prop:&lt;T&gt;:&lt;property&gt;</code></td><td>One <code>inputSchema</code> property of the target, and its entry in <code>required</code>.</td></tr>
+            <tr><td><code>schema:&lt;T&gt;:&lt;keyword&gt;</code></td><td>An <code>inputSchema</code> keyword of the target: <code>$defs</code>, <code>definitions</code>, <code>required</code>, <code>additionalProperties</code>, <code>$schema</code>, <code>description</code>, <code>title</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Removing units never adds content. A candidate whose local <code>$ref</code> no longer resolves is rejected as invalid, not repaired.</p>
+      <h3>Search</h3>
+      <ol class="doc-flow">
+        <li><b>Priority.</b> A valid Crew proposal is tried first, as one experiment.</li>
+        <li><b>Delta debugging.</b> The remaining units are split into chunks; removing a chunk is accepted only if the oracle returns <code>SAME_FAILURE</code>. The chunk count adapts as in ddmin (Zeller and Hildebrandt, 2002).</li>
+        <li><b>Neighbour check.</b> Each remaining unit is removed alone. If any single removal still keeps the failure, it is accepted and the check restarts.</li>
+      </ol>
+      <p>During exploration, each experiment uses <code>exploreRepetitions</code> paired runs and stops at the first repetition that is not <code>SAME_FAILURE</code>. Identical candidates are not re-run.</p>
+      <h3>1-minimal</h3>
+      <p>The result is marked <b>1-minimal</b> only if the search finished within budget and every remaining single removal (excluding invalid ones) returned <code>DIFFERENT_OR_PASS</code>. If the budget ran out or a neighbour was unresolved, Splinter says 1-minimality was not established.</p>
+      <h3>Budget</h3>
+      <p>Each case sets <code>maxTrials</code> (1 to 40 oracle experiments), <code>exploreRepetitions</code> (1 to 3), <code>verifyRepetitions</code> (3 to 5) and <code>perProbeMs</code> (10 to 300 seconds per client run).</p>
+    </section>
+
+    <!-- ================= KIRO CREW ================= -->
+    <section id="kiro-crew" class="doc-sec">
+      <h2>Kiro Crew</h2>
+      <p>One Crew task per run proposes which units to remove first. The task text includes only sanitised evidence (tool names, counts, which calls happened, Kiro's client info) and the exact list of removable units. It tells the agent not to run commands, edit files or call tools.</p>
+      <h3>Gateway calls</h3>
+      <div class="table-wrap" role="region" aria-label="Crew gateway calls" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Call</th><th scope="col">Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /api/health</code></td><td>Readiness check.</td></tr>
+            <tr><td><code>POST /api/spawn</code></td><td>Start the task: <code>task</code>, <code>label</code>, <code>max_turns: 4</code>, memory, lessons and project context off, optional <code>agent</code>.</td></tr>
+            <tr><td><code>GET /api/spawn/&lt;id&gt;?wait_secs=8</code></td><td>Poll until <code>done</code>, up to <code>SPLINTER_CREW_TIMEOUT_MS</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Requests go to the loopback gateway with the <code>X-Internal-Secret</code> header from <code>KIROCREW_INTERNAL_SECRET</code>.</p>
+      <h3>Proposal format</h3>
+      <div class="codeblock"><div class="codeblock-head"><span>json</span></div><pre tabindex="0"><code>{
+  "remove": ["tool:example", "field:T:title"],
+  "rationale": "One or two sentences.",
+  "expected": "What should still be observed (optional)."
+}</code></pre></div>
+      <p><code>remove</code> holds 1 to 64 unit IDs. No other keys are allowed. The parser accepts a fenced JSON block or the first JSON object in the reply.</p>
+      <div class="table-wrap" role="region" aria-label="Proposal rejection codes" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Rejection</th><th scope="col">When</th></tr></thead>
+          <tbody>
+            <tr><td><code>EMPTY_OUTPUT</code></td><td>The agent returned nothing.</td></tr>
+            <tr><td><code>AGENT_OUTPUT_INVALID</code></td><td>No JSON object, or it does not match the schema.</td></tr>
+            <tr><td><code>PROPOSAL_OUT_OF_VOCABULARY</code></td><td>A unit ID is not in the allowed list.</td></tr>
+            <tr><td><code>PROPOSAL_REMOVES_EVERYTHING</code></td><td>It would remove every unit.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A valid proposal is still only kept if the experiment shows the same failure. The run records whether it was valid, rejected or failed, and whether it was accepted.</p>
+    </section>
+
+    <!-- ================= EXPORT ================= -->
+    <section id="export" class="doc-sec">
+      <h2>Export package</h2>
+      <p>The package is named <code>splinter-repro-&lt;10 hex&gt;.zip</code>, after the reduced spec's digest. Entries are written in a fixed order with fixed timestamps, so the same input gives the same bytes.</p>
+      <div class="table-wrap" role="region" aria-label="Archive contents" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">File</th><th scope="col">Contents</th></tr></thead>
+          <tbody>
+            <tr><td><code>reproduce.mjs</code>, <code>package.json</code>, <code>package-lock.json</code></td><td>Runner and pinned dependencies.</td></tr>
+            <tr><td><code>engine/</code></td><td>Probe server, reference client, Kiro adapter, predicate and canonical JSON, byte-for-byte from Splinter.</td></tr>
+            <tr><td><code>spec.json</code>, <code>original.spec.json</code></td><td>The reduced and original tool lists.</td></tr>
+            <tr><td><code>predicate.json</code></td><td>The exact condition being tested.</td></tr>
+            <tr><td><code>expected.json</code>, <code>observed.json</code></td><td>Recorded reference and Kiro observations.</td></tr>
+            <tr><td><code>environment.json</code></td><td>OS, Node.js, Kiro CLI and SDK versions observed.</td></tr>
+            <tr><td><code>evidence.redacted.jsonl</code></td><td>Every paired run of the investigation.</td></tr>
+            <tr><td><code>issue.md</code>, <code>README.md</code></td><td>Issue draft (not published anywhere) and instructions.</td></tr>
+            <tr><td><code>manifest.json</code></td><td>Run, case, digests, reduction summary, verification verdicts and per-file hashes.</td></tr>
+            <tr><td><code>SHA256SUMS</code></td><td>Checksums of every other file.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The manifest sets <code>portability</code> to <code>dependency_bound</code>: the package needs Node.js 22, npm, a signed-in Kiro CLI and Linux, macOS or WSL.</p>
+      <h3>Scan</h3>
+      <p>Before anything else, every text file except <code>package-lock.json</code> is scanned for AWS access keys, private key blocks, JWTs, bearer tokens, common API-key prefixes, email addresses and home-directory paths, plus the exact values of configured secrets. Any finding blocks the package.</p>
+      <h3>Clean-room verification</h3>
+      <ol class="doc-flow">
+        <li>Read the exact ZIP bytes that will be served and check every checksum.</li>
+        <li>Extract into a new empty directory.</li>
+        <li><code>npm ci --omit=dev --ignore-scripts</code> with a private npm cache.</li>
+        <li><code>node reproduce.mjs --json --repetitions &lt;verifyRepetitions&gt;</code>.</li>
+        <li>Status is <code>verified</code> only for exit 0 with verdict <code>SAME_FAILURE</code>; otherwise <code>blocked</code> or <code>failed</code> with a reason.</li>
+      </ol>
+    </section>
+
+    <!-- ================= REPRODUCE ================= -->
+    <section id="reproduce" class="doc-sec">
+      <h2>Reproduce</h2>
+      <div class="codeblock"><div class="codeblock-head"><span>bash</span></div><pre tabindex="0"><code>unzip splinter-repro-&lt;id&gt;.zip -d repro &amp;&amp; cd repro
+npm ci
+kiro-cli login                       # if not already signed in
+node reproduce.mjs                   # predicate.repetitions fresh paired runs
+node reproduce.mjs --repetitions 5   # 1 to 10
+node reproduce.mjs --json            # machine-readable summary</code></pre></div>
+      <div class="table-wrap" role="region" aria-label="Exit codes" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Exit</th><th scope="col">Meaning</th></tr></thead>
+          <tbody>
+            <tr><td><code>0</code></td><td>Reproduced in every repetition (<code>SAME_FAILURE</code>).</td></tr>
+            <tr><td><code>1</code></td><td>Not reproduced: the comparison was valid but the predicate was not met (<code>DIFFERENT_OR_PASS</code>).</td></tr>
+            <tr><td><code>2</code></td><td>Environment problem or insufficient evidence: Kiro CLI missing, timeout, mixed results, or run on Windows.</td></tr>
+            <tr><td><code>3</code></td><td>Kiro sign-in, account or policy problem.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= API ================= -->
+    <section id="api" class="doc-sec">
+      <h2>HTTP API</h2>
+      <p>All responses are JSON unless noted, with <code>cache-control: no-store</code>. Errors have one shape:</p>
+      <div class="codeblock"><div class="codeblock-head"><span>json</span></div><pre tabindex="0"><code>{ "error": { "code": "RATE_LIMITED", "message": "…", "retryable": true } }</code></pre></div>
+      <div class="table-wrap" role="region" aria-label="API routes" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Route</th><th scope="col">Returns</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /api/health</code></td><td><code>{ ok, version }</code></td></tr>
+            <tr><td><code>GET /api/ready</code></td><td>Kiro CLI installed and version, Crew reachable, number of hosted cases, whether the runner is busy. Cached for 60 seconds.</td></tr>
+            <tr><td><code>GET /api/cases</code></td><td>Hosted cases: id, version, title, summary, provenance, transport, target, control, tool and unit counts, budget, predicate hash.</td></tr>
+            <tr><td><code>POST /api/runs</code></td><td>Start or join a run. <code>202</code> with <code>{ run, reused: false }</code>, or <code>200</code> with <code>reused: true</code>.</td></tr>
+            <tr><td><code>GET /api/runs/&lt;id&gt;</code></td><td><code>{ run, active }</code>: state, message, event sequence, result and artifact summary.</td></tr>
+            <tr><td><code>GET /api/runs/&lt;id&gt;/events</code></td><td>Server-sent events (see below).</td></tr>
+            <tr><td><code>GET /api/runs/&lt;id&gt;/artifact</code></td><td>The verified ZIP, with <code>x-content-sha256</code>. Only for verified packages.</td></tr>
+            <tr><td><code>GET /api/runs/&lt;id&gt;/issue</code></td><td><code>issue.md</code> from the verified package, as Markdown.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Starting a run</h3>
+      <div class="codeblock"><div class="codeblock-head"><span>bash</span></div><pre tabindex="0"><code>curl -X POST http://localhost:8080/api/runs \
+  -H 'content-type: application/json' \
+  -H 'idempotency-key: 7b0c5e3a-any-string-up-to-100' \
+  -d '{"caseId":"&lt;approved case id&gt;"}'</code></pre></div>
+      <p>The body must be exactly <code>{"caseId": "…"}</code>, JSON, at most 2 KB. A repeated idempotency key returns the same run. A run of the same case already in progress is shared.</p>
+      <div class="table-wrap" role="region" aria-label="API errors" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Status</th><th scope="col">Code</th><th scope="col">When</th></tr></thead>
+          <tbody>
+            <tr><td>400</td><td><code>INVALID_INPUT</code></td><td>Body is not JSON or has keys other than <code>caseId</code>.</td></tr>
+            <tr><td>404</td><td><code>NOT_FOUND</code></td><td>Unknown case, run or package.</td></tr>
+            <tr><td>405</td><td><code>INVALID_INPUT</code></td><td>Non-GET request to a page.</td></tr>
+            <tr><td>410</td><td><code>EXPIRED</code></td><td>The package was deleted by retention.</td></tr>
+            <tr><td>413</td><td><code>INPUT_TOO_LARGE</code></td><td>Body over 2 KB.</td></tr>
+            <tr><td>415</td><td><code>INVALID_INPUT</code></td><td>Content type is not JSON.</td></tr>
+            <tr><td>429</td><td><code>QUEUE_FULL</code></td><td>All run slots are busy. <code>retry-after: 60</code>.</td></tr>
+            <tr><td>429</td><td><code>RATE_LIMITED</code></td><td>Too many starts from this address in the last hour. <code>retry-after: 600</code>.</td></tr>
+            <tr><td>500</td><td><code>INTERNAL_ERROR</code></td><td>Unexpected server error.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Event stream</h3>
+      <p>Each event is sent with its sequence number as the SSE <code>id</code>, so a reconnecting client resumes with <code>Last-Event-ID</code> or <code>?after=&lt;seq&gt;</code>. A heartbeat comment is sent every 15 seconds, and an <code>end</code> event closes the stream when the run finishes.</p>
+      <div class="codeblock"><div class="codeblock-head"><span>text/event-stream</span></div><pre tabindex="0"><code>id: 12
+event: probe.completed
+data: {"seq":12,"type":"probe.completed","at":"…","data":{"label":"baseline","rep":2,"side":"target","status":"observed", …}}</code></pre></div>
+      <p>Event types: <code>run.created</code>, <code>run.state_changed</code>, <code>stage</code>, <code>probe.started</code>, <code>probe.completed</code>, <code>baseline.completed</code>, <code>agent.dispatched</code>, <code>agent.completed</code>, <code>candidate.rejected</code>, <code>experiment.started</code>, <code>experiment.completed</code>, <code>verification.completed</code>, <code>artifact.state_changed</code>, <code>run.completed</code>, <code>run.warning</code>, <code>run.finished</code>.</p>
+    </section>
+
+    <!-- ================= CASES ================= -->
+    <section id="cases" class="doc-sec">
+      <h2>Cases</h2>
+      <p>A case is data in <code>cases/&lt;id&gt;/</code>: a <code>case.json</code> and a <code>spec.json</code>. Nothing in a case is executable; the server under test is always Splinter's own probe server, which serves the spec's tools exactly as written.</p>
+      <div class="codeblock"><div class="codeblock-head"><span>cases/&lt;id&gt;/case.json</span></div><pre tabindex="0"><code>{
+  "id": "example-case",
+  "version": 1,
+  "title": "Short title",
+  "summary": "What fails, in one or two sentences.",
+  "provenance": { "kind": "observed_current", "observedAt": "2026-12-01", "notes": "Where and how it was seen." },
+  "transport": "stdio",
+  "specFile": "spec.json",
+  "target": "&lt;tool Kiro never calls&gt;",
+  "control": "&lt;tool Kiro does call&gt;",
+  "budget": { "maxTrials": 40, "exploreRepetitions": 1, "verifyRepetitions": 3, "perProbeMs": 180000 },
+  "hosted": false
+}</code></pre></div>
+      <ul>
+        <li><code>id</code>: lowercase letters, digits and hyphens. <code>provenance.kind</code>: <code>observed_current</code>, <code>observed_historical</code> or <code>controlled_fault</code>.</li>
+        <li><code>spec.json</code>: <code>{ serverName?, serverVersion?, tools: [...] }</code> with 2 to 200 uniquely named tools, including the target and the control (which must differ).</li>
+        <li>Only cases with <code>"hosted": true</code> appear in <code>/api/cases</code> and can be started over HTTP.</li>
+        <li>Run <code>npm run check</code> after adding a case; it loads and validates every case.</li>
+      </ul>
+    </section>
+
+    <!-- ================= DATA AND SECRETS ================= -->
+    <section id="data-and-secrets" class="doc-sec">
+      <h2>Data and secrets</h2>
+      <ul>
+        <li><b>What is stored:</b> for each run, <code>run.json</code> (current state), <code>events.jsonl</code> (append-only events) and, if verified, <code>artifact.zip</code>, under <code>SPLINTER_DATA_DIR/runs/&lt;id&gt;/</code>.</li>
+        <li><b>Retention:</b> finished runs are deleted after <code>SPLINTER_RETENTION_DAYS</code> (14 by default), checked at start-up and hourly. Downloads of deleted packages return <code>410 EXPIRED</code>.</li>
+        <li><b>Restarts:</b> runs that were in progress when the server stopped are marked <code>failed</code> with reason <code>WORKER_LOST</code>, never silently completed.</li>
+        <li><b>Kiro's environment:</b> Kiro CLI gets only <code>HOME</code>, <code>PATH</code>, <code>LANG</code>, and <code>KIRO_API_KEY</code> and <code>KIRO_HOME</code> if set. It runs in a new temporary workspace that is deleted afterwards, with the probe server as its only MCP server.</li>
+        <li><b>Crew:</b> receives tool names, counts and verdicts, not paths, environment or secrets.</li>
+        <li><b>Downloads:</b> scanned for secrets, personal data and home paths before they can be served.</li>
+        <li><b>Browser:</b> the public API accepts only a case ID. Secrets are never sent to the browser, and pages run under a strict Content Security Policy.</li>
+      </ul>
+    </section>
+
+    <!-- ================= LIMITS ================= -->
+    <section id="limits" class="doc-sec">
+      <h2>Limits</h2>
+      <ul>
+        <li>One predicate: <code>tool_presence_divergence</code>. Other failures (wrong arguments, crashes, slow calls) are out of scope.</li>
+        <li>One transport: stdio. One reference client: the official MCP TypeScript SDK.</li>
+        <li>Kiro is an agent. The probe asks it to call both tools; a missing call counts only when the control was called in the same run.</li>
+        <li>Results depend on the Kiro CLI version, model and account. Runs consume Kiro credits.</li>
+        <li>1-minimal means minimal for the unit grammar above, not the smallest possible input.</li>
+        <li>The hosted app runs approved cases only, one at a time by default. To investigate your own server, run Splinter locally.</li>
+        <li>No cancel endpoint is exposed over HTTP.</li>
+      </ul>
+    </section>
+
+    <!-- ================= TROUBLESHOOTING ================= -->
+    <section id="troubleshooting" class="doc-sec">
+      <h2>Troubleshooting</h2>
+      <div class="table-wrap" role="region" aria-label="Troubleshooting" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
+          <tbody>
+            <tr><td>Kiro status <code>error</code>: <code>kiro-cli not found</code></td><td>The executable could not be started (exit 127).</td><td>Install Kiro CLI or set <code>SPLINTER_KIRO_BIN</code> to its full path.</td></tr>
+            <tr><td><code>auth_unavailable</code></td><td>Kiro reported a sign-in, token, account suspension, throttling, quota or credit error.</td><td>Run <code>kiro-cli login</code>, or check <code>KIRO_API_KEY</code> and the account's plan and credits.</td></tr>
+            <tr><td><code>policy_denied</code></td><td>An organisation or governance policy blocked MCP.</td><td>Ask the account administrator; Splinter never bypasses policy.</td></tr>
+            <tr><td><code>startup_failed</code></td><td>Kiro exited 3: the MCP server did not start.</td><td>Check that Node.js 22 and the dependencies are installed (<code>npm ci</code>).</td></tr>
+            <tr><td><code>timeout</code></td><td>A client run exceeded <code>perProbeMs</code>.</td><td>Retry, or raise the case budget (up to 300 seconds).</td></tr>
+            <tr><td>"target did not call control tool"</td><td>Kiro reached the server but did not follow the probe instruction.</td><td>Unresolved by design. Retry; consider pinning <code>SPLINTER_KIRO_MODEL</code>.</td></tr>
+            <tr><td><code>reproduce.mjs</code> exits 2 at once on Windows</td><td>Runs need POSIX process groups.</td><td>Use WSL, Linux or macOS.</td></tr>
+            <tr><td><code>429 RATE_LIMITED</code> or <code>QUEUE_FULL</code></td><td>Too many starts from your address, or the runner is busy.</td><td>Wait for <code>retry-after</code>.</td></tr>
+            <tr><td>Crew step shows "Crew unreachable"</td><td>No gateway at <code>SPLINTER_CREW_URL</code>, or a wrong secret.</td><td>Start the gateway on the same host and set <code>KIROCREW_INTERNAL_SECRET</code>. The reducer continues without it.</td></tr>
+            <tr><td>Settings in <code>.env</code> have no effect</td><td>The server does not load <code>.env</code> itself.</td><td>Start with <code>node --env-file=.env server/index.mjs</code> or export the variables.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <nav class="docs-end" aria-label="Next steps">
+      <a class="btn btn-light" href="/investigate">Run investigation <span aria-hidden="true">→</span></a>
+      <a class="btn btn-ghost" href="https://github.com/TheWeirdDee/splinter">View source</a>
+    </nav>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>Splinter · MIT licensed · Not affiliated with or endorsed by Kiro or AWS.</p>
+    <nav aria-label="Footer">
+      <a href="/docs">Docs</a>
+      <a href="https://github.com/TheWeirdDee/splinter">Source</a>
+      <a href="/investigate">Run investigation</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

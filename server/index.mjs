@@ -231,7 +231,7 @@ const SECURITY = {
   'x-frame-options': 'DENY',
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
 };
-const ROUTES = { '/': 'index.html', '/investigate': 'investigate.html' };
+const ROUTES = { '/': 'index.html', '/investigate': 'investigate.html', '/docs': 'docs.html' };
 
 function serveStatic(req, res, url) {
   let file = ROUTES[url.pathname];

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Splinter: find the case inside the MCP failure</title>
-<meta name="description" content="When an MCP tool shows up in one client and disappears in Kiro, Splinter pares the case down, verifies it in fresh runs and hands you a runnable reproduction.">
+<meta name="description" content="When an MCP tool works in one client and Kiro never calls it, Splinter compares both clients, lets Kiro Crew pick the first cut, shrinks the case and hands you a reproduction that was re-run from a clean install.">
 <link rel="canonical" href="/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Splinter: find the case inside the failure">
@@ -15,10 +15,14 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-<link rel="preload" href="/assets/fonts/archivo-black-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/styles.css">
+<link rel="stylesheet" href="/assets/landing.css">
 <script src="/assets/site.js" defer></script>
+<script src="/assets/vendor/gsap.min.js" defer></script>
+<script src="/assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="/assets/landing.js" defer></script>
 </head>
 <body class="landing">
 <a class="skip" href="#main">Skip to content</a>
@@ -29,325 +33,324 @@
       <span class="brand-word">Splinter</span>
     </a>
     <nav class="nav" aria-label="Main">
-      <a href="#how" class="hide-sm">How it works</a>
-      <a href="#faq" class="hide-sm">FAQ</a>
-      <a href="https://github.com/TheWeirdDee/splinter" class="hide-sm">Source</a>
+      <a href="#how">How it works</a>
+      <a href="#who">Who it's for</a>
+      <a href="/docs">Docs</a>
+      <a href="#faq">FAQ</a>
     </nav>
-    <a class="btn btn-light btn-sm header-cta" href="/investigate">Run investigation</a>
+    <a class="btn btn-light btn-sm header-cta" href="/investigate">Run investigation <span aria-hidden="true">→</span></a>
   </div>
 </header>
 
 <main id="main">
-  <!-- ============ HERO ============ -->
-  <section class="hero">
-    <div class="wrap">
-      <h1>Find the case<br>inside the failure.</h1>
-      <p class="lede">When an MCP tool shows up in one client and disappears in Kiro, Splinter pares the case down, proves it still fails, and hands you a reproduction that runs.</p>
-      <div class="ctas">
-        <a class="btn btn-light" href="/investigate">Run investigation <span aria-hidden="true">→</span></a>
-        <a class="btn btn-dark" href="#how">See how it works <span aria-hidden="true">→</span></a>
-      </div>
-      <p class="fine">Open source · MIT · stdio MCP servers · Kiro CLI and Kiro Crew</p>
+  <!-- ================= HERO ================= -->
+  <section class="hero" aria-labelledby="hero-h">
+    <div class="hero-note" aria-hidden="true">
+      <svg class="note-arrow" viewBox="0 0 70 60" fill="none"><path class="draw" d="M62 50C40 52 20 44 12 10" stroke="#FFA483" stroke-width="2.4" stroke-linecap="round"/><path class="draw" d="M4 18 12 8l9 9" stroke="#FFA483" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="hand">your MCP bug-hunting sidekick</span>
     </div>
+
+    <svg class="flight" viewBox="0 0 520 330" fill="none" aria-hidden="true">
+      <path id="flight-path" d="M8 318C150 318 250 300 300 230 340 170 290 110 250 130 200 160 260 230 330 200 410 165 450 90 500 22" stroke="#6b5a4a" stroke-width="2" stroke-dasharray="7 9" stroke-linecap="round"/>
+      <g id="flyer">
+        <circle r="22" fill="#FF6738" opacity=".16"/>
+        <g transform="translate(-14 -14) scale(.9)"><path d="M14.2 3.2 7.4 16.4l5.3 12.4-1-11.7z" fill="#F5EBDD"/><path d="M17.4 3.2 25 14.6 16.3 28.8l.9-11.9z" fill="#FF6738"/></g>
+      </g>
+    </svg>
+
+    <div class="wrap hero-center">
+      <h1 id="hero-h">
+        <span class="line"><span class="w">Find</span> <span class="w">the</span> <span class="w">case</span> <span class="w">hiding</span></span>
+        <span class="line"><span class="w">inside</span> <span class="w">the</span> <span class="hl"><span class="hl-bg" aria-hidden="true"></span><span class="w hl-text">failure</span></span></span>
+      </h1>
+      <p class="lede" data-intro>When an MCP tool works in one client and <b class="em">Kiro</b> never calls it, Splinter shrinks your server to the smallest case that still fails, proves it, and packs it into a reproduction a maintainer can run.</p>
+      <div class="ctas" data-intro>
+        <a class="btn btn-light" href="/investigate">Run investigation <span aria-hidden="true">→</span></a>
+        <a class="btn btn-dark" href="/docs">Read the docs</a>
+      </div>
+      <p class="fine" data-intro>Free and open source · MIT · stdio MCP servers</p>
+    </div>
+
+    <div class="sticky" aria-hidden="true">
+      <span class="tape"></span>
+      <p class="hand sticky-title">Bug triage</p>
+      <ul class="hand">
+        <li><s>Reproduce it</s></li>
+        <li><s>Shrink it</s></li>
+        <li><s>Prove it</s></li>
+        <li>Send it upstream</li>
+      </ul>
+    </div>
+
+    <ul class="checklist hand" aria-label="What Splinter uses">
+      <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>Real Kiro CLI</li>
+      <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>A Kiro Crew task</li>
+      <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>Smallest failing case</li>
+      <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>Clean-room re-run</li>
+      <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>A ZIP that runs</li>
+    </ul>
+
     <div class="peeker" aria-hidden="true">
-      <svg class="peeker-note" viewBox="0 0 260 70" fill="none">
-        <text x="0" y="30" class="note-text">psst, I'm the missing tool</text>
-        <path d="M150 44c30 14 62 16 92 2" stroke="#F5EBDD" stroke-width="2" stroke-linecap="round"/>
-        <path d="M236 38l7 8-10 4" stroke="#F5EBDD" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <svg class="peeker-body" viewBox="0 0 200 220">
-        <defs>
-          <linearGradient id="shard" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1f18"/><stop offset="1" stop-color="#100E0C"/></linearGradient>
-        </defs>
-        <path d="M100 6 168 96 184 220H16L34 92z" fill="url(#shard)"/>
-        <path d="M100 6 168 96 184 220" stroke="#FF6738" stroke-opacity=".55" stroke-width="2" fill="none"/>
-        <path d="M100 6 110 60 96 120" stroke="#F5EBDD" stroke-opacity=".12" stroke-width="2" fill="none"/>
-        <ellipse cx="78" cy="118" rx="11" ry="14" fill="#F5EBDD"/>
-        <ellipse cx="124" cy="118" rx="11" ry="14" fill="#F5EBDD"/>
-        <circle cx="81" cy="122" r="6" fill="#100E0C"/>
-        <circle cx="127" cy="122" r="6" fill="#100E0C"/>
-        <ellipse cx="62" cy="146" rx="10" ry="5" fill="#FF6738" opacity=".55"/>
-        <ellipse cx="142" cy="146" rx="10" ry="5" fill="#FF6738" opacity=".55"/>
-        <path d="M92 150q9 7 18 0" stroke="#F5EBDD" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <svg viewBox="0 0 200 150">
+        <path d="M100 6 168 96 176 150H24L34 92z" fill="#1d1712"/>
+        <path d="M100 6 168 96 176 150" stroke="#FF6738" stroke-opacity=".6" stroke-width="2.5" fill="none"/>
+        <path d="M34 92 100 6" stroke="#F5EBDD" stroke-opacity=".14" stroke-width="2" fill="none"/>
+        <ellipse cx="78" cy="112" rx="13" ry="16" fill="#F5EBDD"/>
+        <ellipse cx="124" cy="112" rx="13" ry="16" fill="#F5EBDD"/>
+        <circle class="pupil" cx="78" cy="114" r="6.5" fill="#100E0C"/>
+        <circle class="pupil" cx="124" cy="114" r="6.5" fill="#100E0C"/>
+        <ellipse cx="60" cy="138" rx="10" ry="5" fill="#FF6738" opacity=".5"/>
+        <ellipse cx="142" cy="138" rx="10" ry="5" fill="#FF6738" opacity=".5"/>
       </svg>
     </div>
   </section>
 
-  <!-- ============ MODULE 1: PRODUCT SHOWCASE ============ -->
-  <!-- RECORDED-RUN:SHOWCASE (scripts/bake-recorded.mjs replaces the example values below with a real recorded run once one exists) -->
-  <section class="showcase" id="how">
-    <div class="wrap">
-      <div class="head center reveal">
-        <p class="kicker">The investigation</p>
-        <h2>Same server. Two clients.<br>One call that never happens.</h2>
-        <p class="sub">Splinter starts your stdio MCP server under the official MCP TypeScript SDK client and under real Kiro CLI, in fresh processes. The server's own request log decides what each client did, not what a model says.</p>
+  <!-- ================= PROBLEM ================= -->
+  <section class="problem" id="problem" aria-labelledby="problem-h">
+    <div class="wrap split">
+      <div class="split-copy" data-reveal>
+        <p class="kicker">The problem</p>
+        <h2 id="problem-h">“Works in one client” is not a bug report.</h2>
+        <p class="sub">Your tool shows up and runs under the official MCP SDK client. In Kiro, it is never called. Now the maintainer wants a minimal reproduction, and you have a whole server, a model in the loop, and no way to tell which part matters.</p>
+        <ul class="pains">
+          <li><b>Too big to read.</b> Dozens of tools and nested schemas, most of them irrelevant.</li>
+          <li><b>Hard to trust.</b> A model's answer about what it did is not evidence of what it did.</li>
+          <li><b>Easy to misread.</b> A sign-in problem or a timeout looks exactly like the bug.</li>
+        </ul>
+      </div>
+      <div class="thread" aria-label="Example issue thread">
+        <span class="example-chip">Example</span>
+        <article class="comment" data-comment>
+          <header><span class="avatar a1" aria-hidden="true">Y</span><b>you</b><span>opened this issue</span></header>
+          <p><code>lookup_ticket</code> works with the MCP SDK client. Kiro lists my tools but never calls this one.</p>
+        </article>
+        <article class="comment" data-comment>
+          <header><span class="avatar a2" aria-hidden="true">M</span><b>maintainer</b><span>commented</span></header>
+          <p>Thanks. Can you share a minimal reproduction we can run?</p>
+        </article>
+        <article class="comment" data-comment>
+          <header><span class="avatar a1" aria-hidden="true">Y</span><b>you</b><span>commented</span></header>
+          <p>It's our whole server: 16 tools, nested schemas, a few env vars. I'll try to cut it down…</p>
+        </article>
+        <p class="later hand" data-comment>…three weeks later, still open</p>
       </div>
     </div>
+  </section>
 
-    <div class="stage reveal">
-      <div class="window" data-tabs>
-        <div class="window-bar">
-          <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="window-title">splinter · investigation</span>
-          <span class="example-chip">Example data</span>
+  <!-- ================= HOW (solution) ================= -->
+  <section class="how" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="head center" data-reveal>
+        <p class="kicker">How it works</p>
+        <h2 id="how-h">Splinter does the cutting<br>and proves every cut.</h2>
+        <p class="sub">One fixed question for the whole run: does the reference client call the tool while Kiro, on the same server, calls the control tool but never this one?</p>
+      </div>
+
+      <!-- step 1 -->
+      <div class="demo" data-demo="compare">
+        <div class="demo-copy">
+          <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="bubble">Does Kiro ever call <code>lookup_ticket</code>?</p>
+          <p class="pill-reply">Running both clients</p>
+          <h3><span class="step-n">01</span> Compare two real clients</h3>
+          <p>The same stdio server starts under the official MCP TypeScript SDK client and under headless Kiro CLI, each in a fresh process. The server writes its own log of every request, so the verdict never rests on what a model says. Three paired runs must agree.</p>
         </div>
-
-        <div class="pane" id="pane-compare" role="tabpanel" aria-labelledby="tab-compare">
-          <div class="compare">
+        <div class="window">
+          <div class="window-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">baseline · run 1 of 3</span><span class="example-chip">Example</span></div>
+          <div class="window-body compare">
             <div class="client">
-              <div class="client-head"><span>Reference client</span><code>@modelcontextprotocol/sdk</code></div>
+              <p class="client-head">Reference client <code>@modelcontextprotocol/sdk</code></p>
               <ol class="log">
-                <li><span class="m">initialize</span><span class="r">ok</span></li>
-                <li><span class="m">tools/list</span><span class="r">16 tools</span></li>
-                <li><span class="m">tools/call <b>control_echo</b></span><span class="r ok">called</span></li>
-                <li class="hl-ok"><span class="m">tools/call <b>lookup_ticket</b></span><span class="r ok">called</span></li>
+                <li><span>initialize</span><span class="r">ok</span></li>
+                <li><span>tools/list</span><span class="r">16 tools</span></li>
+                <li><span>tools/call <b>control_echo</b></span><span class="r ok">called</span></li>
+                <li class="hl-ok"><span>tools/call <b>lookup_ticket</b></span><span class="r ok">called</span></li>
               </ol>
             </div>
-            <div class="vs" aria-hidden="true">vs</div>
             <div class="client">
-              <div class="client-head"><span>Kiro CLI</span><code>kiro-cli chat --no-interactive</code></div>
+              <p class="client-head">Kiro CLI <code>kiro-cli chat --no-interactive</code></p>
               <ol class="log">
-                <li><span class="m">initialize</span><span class="r">ok</span></li>
-                <li><span class="m">tools/list</span><span class="r">16 tools</span></li>
-                <li><span class="m">tools/call <b>control_echo</b></span><span class="r ok">called</span></li>
-                <li class="hl-miss"><span class="m">tools/call <b>lookup_ticket</b></span><span class="r miss">never called</span></li>
+                <li><span>initialize</span><span class="r">ok</span></li>
+                <li><span>tools/list</span><span class="r">16 tools</span></li>
+                <li><span>tools/call <b>control_echo</b></span><span class="r ok">called</span></li>
+                <li class="hl-miss"><span>tools/call <b>lookup_ticket</b></span><span class="r miss">never called</span></li>
               </ol>
             </div>
           </div>
-          <p class="verdict"><span class="pill pill-ember">Divergence</span> Reference lists and calls the tool; Kiro lists tools and calls the control, but never this one.</p>
         </div>
+      </div>
 
-        <div class="pane" id="pane-crew" role="tabpanel" aria-labelledby="tab-crew" hidden>
-          <div class="crew">
-            <div class="crew-ask">
-              <p class="label">Task sent to Kiro Crew</p>
-              <p>Sanitised evidence and the exact list of removable units. Propose the units most likely irrelevant to the divergence. Answer with one JSON object only.</p>
-            </div>
-            <pre class="code"><span class="c">// proposal, parsed and validated</span>
-{
-  <span class="k">"remove"</span>: [
-    <span class="s">"tool:dotted.name"</span>, <span class="s">"tool:hyphen-name"</span>,
-    <span class="s">"tool:long_description"</span>, <span class="s">"field:lookup_ticket:title"</span>
-  ],
-  <span class="k">"rationale"</span>: <span class="s">"Names unrelated to the missing call."</span>
-}</pre>
-            <ul class="checks">
-              <li><span class="pill pill-citron">valid</span> Every unit is in the allowed vocabulary</li>
-              <li><span class="pill pill-citron">kept</span> The same failure survived the cut</li>
+      <!-- step 2 -->
+      <div class="demo flip" data-demo="crew">
+        <div class="demo-copy">
+          <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="bubble">Kiro Crew, which parts look irrelevant?</p>
+          <p class="pill-reply">Proposal received</p>
+          <h3><span class="step-n">02</span> Kiro Crew picks the first cut</h3>
+          <p>One real Crew task reads the sanitised evidence and the exact list of removable units, and answers with JSON. Splinter rejects anything outside that list, tests the cut, and keeps it only if the same failure survives.</p>
+        </div>
+        <div class="window">
+          <div class="window-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">kiro crew · proposal</span><span class="example-chip">Example</span></div>
+          <div class="window-body">
+<pre class="code json"><span class="ln"><span class="k">{</span></span>
+<span class="ln">  <span class="k">"remove"</span>: [</span>
+<span class="ln">    <span class="s">"tool:dotted.name"</span>, <span class="s">"tool:hyphen-name"</span>,</span>
+<span class="ln">    <span class="s">"tool:long_description"</span>, <span class="s">"tool:café_unicode"</span></span>
+<span class="ln">  ],</span>
+<span class="ln">  <span class="k">"rationale"</span>: <span class="s">"Names unrelated to the missing call."</span></span>
+<span class="ln"><span class="k">}</span></span></pre>
+            <ul class="verdicts">
+              <li><span class="pill pill-citron">valid</span> every unit is in the vocabulary</li>
+              <li><span class="pill pill-citron">kept</span> the same failure survived</li>
             </ul>
           </div>
         </div>
+      </div>
 
-        <div class="pane" id="pane-reduce" role="tabpanel" aria-labelledby="tab-reduce" hidden>
-          <table class="mini-trials">
-            <caption class="sr">Reduction trials (example)</caption>
-            <thead><tr><th scope="col">#</th><th scope="col">Source</th><th scope="col">Removing</th><th scope="col">Failure</th></tr></thead>
-            <tbody>
-              <tr><td>1</td><td>crew</td><td>4 units</td><td class="ok">holds</td></tr>
-              <tr><td>2</td><td>ddmin</td><td>6 tools</td><td class="ok">holds</td></tr>
-              <tr><td>3</td><td>ddmin</td><td>3 tools</td><td class="miss">gone</td></tr>
-              <tr><td>4</td><td>ddmin</td><td>2 tools</td><td class="ok">holds</td></tr>
-              <tr><td>5</td><td>neighbour</td><td>schema $defs</td><td class="miss">gone</td></tr>
-              <tr><td>6</td><td>neighbour</td><td>prop q</td><td class="miss">gone</td></tr>
-            </tbody>
-          </table>
-          <p class="verdict"><span class="pill pill-citron">1-minimal</span> Every remaining single removal makes the failure disappear.</p>
+      <!-- step 3 -->
+      <div class="demo" data-demo="reduce">
+        <div class="demo-copy">
+          <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="bubble">Cut it down while it still fails.</p>
+          <p class="pill-reply">Reducing</p>
+          <h3><span class="step-n">03</span> Shrink to what matters</h3>
+          <p>Tools, descriptions, properties and schema keywords become removable units. Delta debugging removes them while the failure holds, then removes each survivor alone. If every single removal breaks the failure, the case is marked 1-minimal; if not, it says so.</p>
         </div>
+        <div class="window">
+          <div class="window-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">reduction · <span class="count" data-count>16</span> tools left</span><span class="example-chip">Example</span></div>
+          <div class="window-body">
+            <ul class="chips">
+              <li data-cut="1">dotted.name</li><li data-cut="1">slash/name</li><li data-cut="2">space name</li><li data-cut="1">café_unicode</li>
+              <li data-cut="2">hyphen-name</li><li class="keep">control_echo</li><li data-cut="3">ref_defs</li><li data-cut="2">nullable_union</li>
+              <li data-cut="3">anyof_prop</li><li data-cut="1">long_description</li><li class="keep target">lookup_ticket</li><li data-cut="3">dash_prop_names</li>
+              <li data-cut="2">draft_2020_keyword</li><li data-cut="3">no_properties_key</li><li data-cut="3">required_missing_prop</li><li data-cut="2">output_schema_object</li>
+            </ul>
+            <p class="reduce-status"><span class="pill pill-citron">1-minimal</span> 2 tools left, each one needed</p>
+          </div>
+        </div>
+      </div>
 
-        <div class="pane" id="pane-verify" role="tabpanel" aria-labelledby="tab-verify" hidden>
-          <div class="verify">
-            <ol class="vsteps">
-              <li><b>Re-run</b> the reduced case in three fresh paired runs</li>
-              <li><b>Package</b> engine, pinned lockfile, predicate and evidence</li>
-              <li><b>Scan</b> every file for keys, tokens, emails and home paths</li>
-              <li><b>Install</b> the ZIP in an empty directory with <code>npm ci</code></li>
-              <li><b>Run</b> <code>reproduce.mjs</code> and read its exit code</li>
+      <!-- step 4 -->
+      <div class="demo flip" data-demo="verify">
+        <div class="demo-copy">
+          <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="bubble">Will this run on the maintainer's machine?</p>
+          <p class="pill-reply">Installing from scratch</p>
+          <h3><span class="step-n">04</span> Verify from a clean install</h3>
+          <p>The reduced case runs again in three fresh paired runs, then gets packaged with the engine, a pinned lockfile and redacted evidence. Splinter scans the ZIP for secrets, installs it in an empty directory and runs it. Only then is the download offered.</p>
+        </div>
+        <div class="window">
+          <div class="window-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">clean-room verification</span><span class="example-chip">Example</span></div>
+          <div class="window-body">
+            <ol class="vlist">
+              <li><span>Fresh verification, 3 paired runs</span><span class="r ok">same failure</span></li>
+              <li><span>Secret scan of every file</span><span class="r ok">clean</span></li>
+              <li><span>SHA256SUMS check</span><span class="r ok">match</span></li>
+              <li><span><code>npm ci</code> in an empty directory</span><span class="r ok">installed</span></li>
+              <li><span><code>node reproduce.mjs</code></span><span class="r ok">exit 0</span></li>
             </ol>
+            <div class="bar" aria-hidden="true"><span></span></div>
             <div class="download">
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
               <div><b>splinter-repro-3f9a1c07be.zip</b><span>Verified from a clean install</span></div>
             </div>
           </div>
         </div>
       </div>
-
-      <div class="tabs" role="tablist" aria-label="Investigation stages">
-        <button type="button" role="tab" id="tab-compare" aria-controls="pane-compare" aria-selected="true">Compare</button>
-        <button type="button" role="tab" id="tab-crew" aria-controls="pane-crew" aria-selected="false" tabindex="-1">Crew proposal</button>
-        <button type="button" role="tab" id="tab-reduce" aria-controls="pane-reduce" aria-selected="false" tabindex="-1">Reduce</button>
-        <button type="button" role="tab" id="tab-verify" aria-controls="pane-verify" aria-selected="false" tabindex="-1">Verify</button>
-      </div>
-      <p class="stage-note">Example values. The hosted app streams a live run.</p>
     </div>
   </section>
 
-  <!-- ============ MODULE 2: STACKED GRID ============ -->
-  <section class="inside">
+  <!-- ================= WHO ================= -->
+  <section class="who" id="who" aria-labelledby="who-h">
     <div class="wrap">
-      <div class="inside-box">
-        <div class="head reveal">
-          <p class="kicker">What's inside</p>
-          <h2>Built to be believed.</h2>
-        </div>
-        <div class="cards">
-          <article class="card glow-ember reveal">
-            <div class="card-mock">
-              <p class="mock-label">probe-server · request log</p>
-              <ul class="mock-log">
-                <li><time>0.004</time> process/start <i>pid 4121</i></li>
-                <li><time>0.112</time> initialized <i>client kiro</i></li>
-                <li><time>0.140</time> tools/list</li>
-                <li><time>2.871</time> tools/call control_echo</li>
-              </ul>
-            </div>
-            <h3>Evidence from the server</h3>
-            <p>Every call is logged by the MCP server itself and tied to the client that made it. Missing data is reported as missing, never as the bug.</p>
-          </article>
-          <article class="card glow-citron reveal">
-            <div class="card-mock">
-              <p class="mock-label">Kiro Crew · proposal check</p>
-              <ul class="mock-checks">
-                <li><span class="tick">✓</span> Valid JSON</li>
-                <li><span class="tick">✓</span> Units in vocabulary</li>
-                <li><span class="tick">✓</span> Does not remove everything</li>
-                <li><span class="tick">✓</span> Failure survives</li>
-              </ul>
-            </div>
-            <h3>Crew picks the first cut</h3>
-            <p>One real Kiro Crew task suggests what to remove. Splinter validates it and keeps the cut only if the exact same failure survives.</p>
-          </article>
-          <article class="card glow-paper reveal">
-            <div class="card-mock">
-              <p class="mock-label">splinter-repro.zip</p>
-              <ul class="mock-tree">
-                <li>reproduce.mjs</li>
-                <li>spec.json <i>reduced</i></li>
-                <li>predicate.json</li>
-                <li>evidence.redacted.jsonl</li>
-                <li>package-lock.json <i>pinned</i></li>
-                <li>SHA256SUMS</li>
-              </ul>
-            </div>
-            <h3>A handoff that runs</h3>
-            <p>A ZIP a maintainer can unpack and run. Splinter installs that exact file from scratch and re-runs it before it offers the download.</p>
-          </article>
-        </div>
+      <div class="head center" data-reveal>
+        <p class="kicker">Who it's for</p>
+        <h2 id="who-h">For both ends of the bug report.</h2>
       </div>
-
-      <div class="minis">
-        <div class="mini reveal">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12h6"/></svg>
-          <h3>Fails closed</h3>
-          <p>Timeouts, sign-in and policy problems end the run with a reason.</p>
-        </div>
-        <div class="mini reveal">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
-          <h3>One fixed question</h3>
-          <p>The predicate is hashed before the run and never changes during it.</p>
-        </div>
-        <div class="mini reveal">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
-          <h3>1-minimal, or it says so</h3>
-          <p>Each remaining unit is tested alone. No unproven "smallest" claims.</p>
-        </div>
-        <div class="mini reveal">
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>
-          <h3>Secrets stay out</h3>
-          <p>Allowlisted environment, redacted evidence, scanned archive.</p>
-        </div>
+      <div class="who-grid">
+        <article class="who-card" data-card>
+          <p class="hand who-tag">“it works everywhere else!”</p>
+          <h3>MCP server authors</h3>
+          <p>You built a server and Kiro skips one of your tools. Splinter turns that hunch into a small case, with evidence from your own server's log.</p>
+          <ul><li>Runs your stdio server unchanged</li><li>Separates auth and timeouts from the bug</li><li>Local install for private servers</li></ul>
+        </article>
+        <article class="who-card" data-card>
+          <p class="hand who-tag">“send me something I can run”</p>
+          <h3>Client maintainers</h3>
+          <p>You receive the report. Instead of a screenshot and a 2,000-line server, you get a ZIP with a fixed predicate and one command that says yes or no.</p>
+          <ul><li>Pinned dependencies and checksums</li><li>Exit codes, not prose</li><li>Redacted evidence included</li></ul>
+        </article>
+        <article class="who-card" data-card>
+          <p class="hand who-tag">“which version broke it?”</p>
+          <h3>Teams shipping MCP tools</h3>
+          <p>Keep verified interop cases next to your code and re-run them when Kiro or your server changes, from the same engine the hosted app uses.</p>
+          <ul><li>Same engine locally and hosted</li><li>Versioned, approved cases</li><li>Open source, MIT</li></ul>
+        </article>
       </div>
     </div>
   </section>
 
-  <!-- ============ MODULE 3: DEEP DIVE ============ -->
-  <!-- RECORDED-RUN:DEEPDIVE -->
-  <section class="deep">
+  <!-- ================= WHY ================= -->
+  <section class="why" id="why" aria-labelledby="why-h">
     <div class="wrap">
-      <div class="head center reveal">
-        <p class="kicker">Reduction</p>
-        <h2>From the whole catalog<br>to the part that matters.</h2>
-        <p class="sub">Tools, descriptions, properties and schema keywords become removable units. Delta debugging cuts them while the failure holds, then tests every survivor on its own.</p>
+      <div class="head center" data-reveal>
+        <p class="kicker">Why Splinter</p>
+        <h2 id="why-h">Evidence, not vibes.</h2>
+        <p class="sub">The usual ways of shrinking an interop bug each leave a gap. Splinter closes them in one run.</p>
       </div>
-
-      <div class="deep-frame reveal">
-        <div class="units">
-          <p class="mock-label">Removable units</p>
-          <ul>
-            <li><code>tool:dotted.name</code><span class="u-cut">cut</span></li>
-            <li><code>tool:café_unicode</code><span class="u-cut">cut</span></li>
-            <li><code>field:lookup_ticket:title</code><span class="u-cut">cut</span></li>
-            <li><code>schema:lookup_ticket:$defs</code><span class="u-keep">kept</span></li>
-            <li><code>prop:lookup_ticket:q</code><span class="u-keep">kept</span></li>
-          </ul>
-        </div>
-        <svg class="wires" viewBox="0 0 200 294" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke-width="1.6">
-          <path d="M0 47C110 47 90 159 200 159" stroke="#4a3f35" stroke-dasharray="4 5"/>
-          <path d="M0 103C110 103 90 159 200 159" stroke="#4a3f35" stroke-dasharray="4 5"/>
-          <path d="M0 159C100 159 100 159 200 159" stroke="#4a3f35" stroke-dasharray="4 5"/>
-          <path d="M0 215C110 215 90 159 200 159" stroke="#FF6738"/>
-          <path d="M0 271C110 271 90 159 200 159" stroke="#FF6738"/>
-        </svg>
-        <div class="hub" aria-hidden="true">
-          <svg viewBox="0 0 32 32"><path d="M14.2 3.2 7.4 16.4l5.3 12.4-1-11.7z" fill="#100E0C"/><path d="M17.4 3.2 25 14.6 16.3 28.8l.9-11.9z" fill="#FF6738"/></svg>
-        </div>
-        <div class="result">
-          <div class="result-head"><b>Reduced case</b><span class="pill pill-citron">verified 3/3</span></div>
-<pre class="code"><span class="k">"tools"</span>: [
-  { <span class="k">"name"</span>: <span class="s">"control_echo"</span>, … },
-  { <span class="k">"name"</span>: <span class="s">"lookup_ticket"</span>,
-    <span class="k">"inputSchema"</span>: {
-      <span class="k">"$defs"</span>: { … },
-      <span class="k">"properties"</span>: { <span class="k">"q"</span>: … }
-    } }
-]</pre>
-          <dl class="result-facts">
-            <div><dt>Before</dt><dd>16 tools · 41 units</dd></div>
-            <div><dt>After</dt><dd>2 tools · 3 units</dd></div>
-            <div><dt>Trials</dt><dd>14 of 40 budget</dd></div>
-          </dl>
-        </div>
-      </div>
-      <p class="stage-note">Example values.</p>
-    </div>
-  </section>
-
-  <!-- ============ MODULE 4: WORKFLOW ============ -->
-  <!-- RECORDED-RUN:WORKFLOW -->
-  <section class="flow">
-    <div class="wrap flow-grid">
-      <div class="flow-copy reveal">
-        <p class="kicker">The handoff</p>
-        <h2>Send a case,<br>not a hunch.</h2>
-        <p class="sub">The maintainer gets one ZIP and one command. The exit code says what happened.</p>
-      </div>
-      <dl class="codes reveal">
-          <div><dt><span class="code-n ok">0</span></dt><dd>Reproduced. The same failure, every repetition.</dd></div>
-          <div><dt><span class="code-n">1</span></dt><dd>Not reproduced in this environment.</dd></div>
-          <div><dt><span class="code-n warn">2</span></dt><dd>Environment problem or mixed results.</dd></div>
-          <div><dt><span class="code-n warn">3</span></dt><dd>Kiro sign-in or policy blocked the run.</dd></div>
-      </dl>
-      <div class="term reveal" role="img" aria-label="Terminal example: unzip the reproduction, install with npm ci, run node reproduce.mjs, which reports the failure reproduced in three of three runs and exits 0.">
-        <div class="window-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">maintainer@linux: ~/repro</span><span class="example-chip">Example</span></div>
-<pre><span class="p">$</span> unzip splinter-repro-3f9a1c07be.zip -d repro &amp;&amp; cd repro
-<span class="p">$</span> npm ci --omit=dev --ignore-scripts
-<span class="p">$</span> node reproduce.mjs --repetitions 3
-<span class="dim">Splinter reproduction: lookup_ticket (control: control_echo), 3 repetition(s)</span>
-  #1 reference: listed, <span class="ok">called</span> | Kiro: observed, control called, target <span class="miss">not called</span> -&gt; SAME_FAILURE
-  #2 reference: listed, <span class="ok">called</span> | Kiro: observed, control called, target <span class="miss">not called</span> -&gt; SAME_FAILURE
-  #3 reference: listed, <span class="ok">called</span> | Kiro: observed, control called, target <span class="miss">not called</span> -&gt; SAME_FAILURE
-<span class="ok">REPRODUCED</span>: the reference client lists and calls the tool; Kiro never calls it.
-<span class="p">$</span> echo $?
-0<span class="caret" aria-hidden="true"></span></pre>
+      <div class="table-wrap" role="region" aria-label="Comparison table" tabindex="0">
+        <table class="compare-table">
+          <thead><tr><th scope="col"><span class="sr">Question</span></th><th scope="col">Trimming by hand</th><th scope="col">Asking an assistant</th><th scope="col" class="us">Splinter</th></tr></thead>
+          <tbody>
+            <tr data-row><th scope="row">Who decides what happened?</th><td>You, reading logs</td><td>The model's own account</td><td class="us">The MCP server's request log</td></tr>
+            <tr data-row><th scope="row">Sign-in, policy or timeout?</th><td>Easy to mistake for the bug</td><td>Often guessed around</td><td class="us">Reported on its own, never counted</td></tr>
+            <tr data-row><th scope="row">How small is the case?</th><td>As small as your patience</td><td>Unchecked</td><td class="us">1-minimal, tested unit by unit</td></tr>
+            <tr data-row><th scope="row">Does the handoff run?</th><td>On your machine</td><td>Untested</td><td class="us">Installed and re-run from an empty directory</td></tr>
+            <tr data-row><th scope="row">Is Kiro in the loop?</th><td>Manually</td><td>No</td><td class="us">Real Kiro CLI and a real Kiro Crew task</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </section>
 
-  <!-- ============ FAQ ============ -->
-  <section class="faq" id="faq">
+  <!-- ================= HANDOFF ================= -->
+  <section class="handoff" aria-labelledby="handoff-h">
+    <div class="wrap">
+      <div class="handoff-head">
+        <div data-reveal>
+          <p class="kicker">The handoff</p>
+          <h2 id="handoff-h">Send a case,<br>not a hunch.</h2>
+          <p class="sub">The maintainer gets one ZIP and one command. The exit code says what happened.</p>
+        </div>
+        <dl class="codes" data-reveal>
+          <div><dt><span class="code-n ok">0</span></dt><dd>Reproduced: the same failure, every repetition</dd></div>
+          <div><dt><span class="code-n">1</span></dt><dd>Not reproduced in this environment</dd></div>
+          <div><dt><span class="code-n warn">2</span></dt><dd>Environment problem or mixed results</dd></div>
+          <div><dt><span class="code-n warn">3</span></dt><dd>Kiro sign-in, account or policy blocked the run</dd></div>
+        </dl>
+      </div>
+      <div class="term" role="img" aria-label="Terminal example: unzip the reproduction, install with npm ci, run node reproduce.mjs; all three repetitions show the same failure and the command exits 0.">
+        <div class="window-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">maintainer: ~/repro</span><span class="example-chip">Example</span></div>
+<pre><span class="tl"><span class="p">$</span> unzip splinter-repro-3f9a1c07be.zip -d repro &amp;&amp; cd repro</span>
+<span class="tl"><span class="p">$</span> npm ci --omit=dev --ignore-scripts</span>
+<span class="tl"><span class="p">$</span> node reproduce.mjs --repetitions 3</span>
+<span class="tl dim">Splinter reproduction: lookup_ticket (control: control_echo), 3 repetition(s)</span>
+<span class="tl">  #1 reference: listed, <span class="ok">called</span> | Kiro: observed, control called, target <span class="miss">not called</span> -&gt; SAME_FAILURE</span>
+<span class="tl">  #2 reference: listed, <span class="ok">called</span> | Kiro: observed, control called, target <span class="miss">not called</span> -&gt; SAME_FAILURE</span>
+<span class="tl">  #3 reference: listed, <span class="ok">called</span> | Kiro: observed, control called, target <span class="miss">not called</span> -&gt; SAME_FAILURE</span>
+<span class="tl"><span class="ok">REPRODUCED</span>: the reference client lists and calls the tool; Kiro never calls it.</span>
+<span class="tl"><span class="p">$</span> echo $?</span>
+<span class="tl">0<span class="caret" aria-hidden="true"></span></span></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section class="faq" id="faq" aria-labelledby="faq-h">
     <div class="wrap narrow">
-      <div class="head center reveal">
+      <div class="head center" data-reveal>
         <p class="kicker">Questions</p>
-        <h2>Before you run it</h2>
+        <h2 id="faq-h">Before you run it</h2>
       </div>
       <details>
         <summary>What exactly counts as the bug?</summary>
@@ -355,7 +358,7 @@
       </details>
       <details>
         <summary>Can I point the hosted app at my own server?</summary>
-        <p>No. The hosted app runs one approved case and accepts nothing but its ID, so nothing you type is executed. To investigate your own server, run Splinter locally from the source repository.</p>
+        <p>No. The hosted app runs one approved case and accepts nothing but its ID, so nothing you type is executed. To investigate your own server, run Splinter locally; the <a href="/docs#run-locally">docs</a> walk through it.</p>
       </details>
       <details>
         <summary>What does Kiro Crew do here?</summary>
@@ -372,25 +375,43 @@
     </div>
   </section>
 
-  <!-- ============ MODULE 5: FINAL CTA ============ -->
-  <section class="final">
+  <!-- ================= FINAL CTA ================= -->
+  <section class="final" aria-labelledby="final-h">
     <div class="wrap">
-      <h2 class="reveal">Watch the case<br>come apart.</h2>
-      <p class="reveal">One approved case, real Kiro, a real Crew task, and a reproduction you can download.</p>
-      <div class="ctas reveal"><a class="btn btn-soot" href="/investigate">Run investigation <span aria-hidden="true">→</span></a></div>
+      <p class="hand final-note" data-reveal>no sign-in needed</p>
+      <h2 id="final-h">Got a tool Kiro <span class="hl"><span class="hl-bg" aria-hidden="true"></span><span class="hl-text">won't call?</span></span></h2>
+      <p class="sub" data-reveal>Watch one approved case come apart, live, then download the reproduction.</p>
+      <div class="ctas" data-reveal>
+        <a class="btn btn-light" href="/investigate">Run investigation <span aria-hidden="true">→</span></a>
+        <a class="btn btn-dark" href="/docs#run-locally">Run it locally</a>
+      </div>
     </div>
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="wrap">
-    <p>Splinter · MIT licensed · Not affiliated with or endorsed by Kiro or AWS.</p>
-    <nav aria-label="Footer">
-      <a href="https://github.com/TheWeirdDee/splinter">Source</a>
-      <a href="https://github.com/TheWeirdDee/splinter#run-it-yourself">Setup</a>
-      <a href="https://github.com/TheWeirdDee/splinter#data-and-secrets">Data notes</a>
+<footer class="site-footer big">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/" aria-label="Splinter home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M14.2 3.2 7.4 16.4l5.3 12.4-1-11.7z" fill="#F5EBDD"/><path d="M17.4 3.2 25 14.6 16.3 28.8l.9-11.9z" fill="#FF6738"/></svg>
+        <span class="brand-word">Splinter</span>
+      </a>
+      <p>Find the case inside the MCP failure.</p>
+    </div>
+    <nav aria-label="Product">
+      <p class="footer-h">Product</p>
+      <a href="/investigate">Run investigation</a>
+      <a href="#how">How it works</a>
+      <a href="/docs">Docs</a>
+    </nav>
+    <nav aria-label="Project">
+      <p class="footer-h">Project</p>
+      <a href="https://github.com/TheWeirdDee/splinter">Source on GitHub</a>
+      <a href="https://github.com/TheWeirdDee/splinter/issues">Report an issue</a>
+      <a href="https://github.com/TheWeirdDee/splinter/blob/main/LICENSE">MIT licence</a>
     </nav>
   </div>
+  <div class="wrap footer-fine"><p>Not affiliated with or endorsed by Kiro or AWS. Run records are kept for 14 days.</p></div>
 </footer>
 </body>
 </html>
