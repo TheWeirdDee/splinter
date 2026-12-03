@@ -36,6 +36,17 @@
     n.classList.toggle('ok', tone === 'ok');
     $('notice-text').textContent = text ?? '';
   }
+  // Crew needs a human to approve each spawn; Splinter only links to the place where that happens.
+  function renderCrewReady(ready) {
+    const box = $('crew-ready'), url = ready?.crew?.dashboard;
+    box.classList.toggle('hidden', !url);
+    if (!url) return;
+    $('crew-open').href = url;
+    $('crew-state').textContent = ready.crew.reachable ? 'Kiro Crew connected' : 'Kiro Crew not running';
+    $('crew-state').className = `pill ${ready.crew.reachable ? 'pill-citron' : 'pill-ember'}`;
+    $('crew-text').textContent = ready.crew.reachable ? 'Splinter will ask Crew for the first cut during reduction.' : 'Start it with kirocrew gateway; without it the reducer continues alone and records that Crew did not take part.';
+  }
+
   function showEmpty(title, summary) {
     $('ws-kicker').textContent = 'Evidence';
     $('case-title').textContent = title;
@@ -134,6 +145,7 @@
     $('run-empty').classList.add('hidden');
     $('ws-kicker').textContent = 'Investigation';
     $('case-panel').classList.remove('hidden');
+    renderCrewReady(ready);
     document.title = `${kase.title} · Splinter`;
     $('case-title').textContent = kase.title;
     $('case-summary').textContent = kase.summary;
@@ -189,6 +201,7 @@
     $('crew-out').textContent = 'Waiting for the baseline.';
     if (push) history.pushState({}, '', `/runs/${id}`);
     $('run-area').classList.remove('hidden');
+    $('run-controls').classList.remove('hidden');
     $('run-id').textContent = id;
     $('run-link').href = `/runs/${id}`;
     $('run-btn').textContent = 'Running…';
@@ -248,7 +261,11 @@
       case 'baseline.completed':
         addTimeline(d.verdict === 'SAME_FAILURE' ? 'Baseline reproduced in every fresh paired run.' : `Baseline did not reproduce reliably: ${d.reasons.join('; ')}`, d.verdict === 'SAME_FAILURE' ? 'ok' : 'warn', ev.at);
         break;
-      case 'agent.dispatched': $('crew-out').textContent = 'Kiro Crew task dispatched with sanitised evidence and the allowed removal list…'; addTimeline('Kiro Crew task dispatched.', 'active', ev.at); break;
+      case 'agent.dispatched': {
+        const box = $('crew-out'); box.replaceChildren(el('p', { text: 'Kiro Crew task sent with sanitised evidence and the allowed removal list. Approve it in the Crew dashboard to let it start.' }));
+        const url = readiness?.crew?.dashboard;
+        if (url) box.append(el('p', {}, el('a', { class: 'btn btn-sm btn-primary', href: url, target: '_blank', rel: 'noopener', text: 'Approve in Kiro Crew ↗' })));
+      } addTimeline('Kiro Crew task dispatched.', 'active', ev.at); break;
       case 'agent.completed': renderCrew(d); addTimeline(d.status === 'valid' ? `Crew task ${d.taskId}: valid proposal.` : `Crew task ${d.taskId ?? '(not created)'}: ${d.reason}`, d.status === 'valid' ? 'ok' : 'warn', ev.at); break;
       case 'experiment.completed': addTrial(d); break;
       case 'candidate.rejected': addTimeline(`Skipped an invalid candidate (${d.reason}).`, '', ev.at); break;
@@ -373,10 +390,10 @@
     if (readiness?.mode !== 'local') return;
     const r=await apiFetch('/api/runs'); if (!r.ok) return;
     $('local-controls').classList.remove('hidden');
-    const {runs}=await r.json(); $('history').replaceChildren();
+    const {runs}=await r.json(); $('history').replaceChildren(); if (!runs.length) $('history').append(el('li',{class:'muted small',text:'No saved investigations yet.'}));
     for (const run of runs) {
       const row=el('li',{},el('a',{href:`/runs/${run.id}`,text:`${run.caseId}: ${run.state} (${run.createdAt})`}));
-      const remove=el('button',{type:'button',class:'btn btn-ghost',text:'Delete saved run'});
+      const remove=el('button',{type:'button',class:'btn btn-sm btn-ghost',text:'Delete'});
       remove.addEventListener('click',async()=>{ const response=await apiFetch(`/api/runs/${run.id}`,{method:'DELETE'}); if(response.ok) row.remove(); else notice('Cancel active runs before deleting them.'); });
       row.append(remove); $('history').append(row);
     }

@@ -271,3 +271,11 @@ select {margin-bottom:1rem;} button {cursor:pointer;} button:disabled {cursor:no
   .ev-top { flex-direction: column; }
   .actions .btn { width: 100%; }
 }
+.crew-ready { margin: 14px 0 6px; padding: 14px 16px; border-radius: 10px; background: var(--soot-3); }
+.crew-ready p { margin: 0 0 8px; }
+.crew-ready p:last-child { margin: 0; }
+#local-controls { margin-top: 18px; }
+#local-controls h3 { font-size: 16px; margin-top: 8px; }
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.history li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14px; overflow-wrap: anywhere; }
+.history li:last-child { border-bottom: 0; }

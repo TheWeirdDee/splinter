@@ -94,13 +94,15 @@ flowchart LR
   C[Case: tool list + target + control] --> P[Probe server<br/>logs every JSON-RPC]
   P --> R[Official MCP SDK client]
   P --> K[kiro-cli headless]
-  R & K --> V{Predicate<br/>reference calls target,<br/>Kiro calls control,<br/>Kiro never calls target}
+  S0[Sentinel server<br/>one liveness tool] --> K
+  R & K --> V{Predicate<br/>reference calls target,<br/>Kiro is live,<br/>Kiro never calls target}
   V -- same failure x3 --> W[Kiro Crew proposal] --> D[Delta debugging<br/>+ single-unit checks]
   D --> F[Re-verify in fresh runs] --> E[Export ZIP<br/>clean-room install + rerun]
-  V -- no divergence / unresolved --> S[Stop and report]
+  V -- no divergence / unresolved --> X[Stop and report]
 ```
 
-- **Predicate.** The reference lists and calls the target; in the same comparable run Kiro requests the tool list, calls the control, and never calls the target. All repetitions must agree; anything mixed is unresolved.
+- **Predicate.** The reference lists and calls the target; in the same comparable run Kiro requests the tool list, proves it is working, and never calls the target. All repetitions must agree; anything mixed is unresolved.
+- **Two kinds of failure.** Kiro gets the server under test *and* a separate sentinel server with one fixed tool. If Kiro calls the control but not the target, one tool is being skipped. If Kiro calls the sentinel but neither the control nor the target, it dropped the **whole tool list** of the server under test (the failure [#10830](https://github.com/kirodotdev/Kiro/issues/10830) describes), and the verdict is recorded with scope `whole_list`. If Kiro calls nothing at all, the run is unresolved.
 - **Units.** Removable pieces are whole tools, fields of the target (`description`, `title`, `annotations`, `outputSchema`), input properties and schema nodes. The target and control are always protected.
 - **Crew.** The sub-agent sees sanitised evidence and the exact list of allowed unit IDs, has no tools, and its answer is parsed as untrusted JSON. An unavailable Crew is recorded and the reducer continues alone.
 - **Outcomes.** `completed_reproduced` (verified package), `completed_candidate` (reduced, package not verified), `completed_no_divergence`, `inconclusive`, `cancelled`, `failed`.
@@ -147,14 +149,22 @@ scripts/           import, probes, evidence recording and release gate
 app.json, ui/      Kiro Crew app manifest and UI
 ```
 
-## Limitations
+## Where Kiro is required
 
-- **Whole-list rejection is unresolved, not detected.** If a client rejects a server's entire tool list, the control disappears too, so the run is unresolved rather than a failure. Detecting that would need the control on a second server.
-- **One transport, one reference.** stdio only, compared against the official TypeScript SDK. Imported HTTP servers are reached through a stdio bridge, which can change behaviour.
-- **A non-call is not proof of vendor fault.** Splinter shows that Kiro did not call a tool under recorded conditions (client build, model, protocol); it does not see why.
-- **Hosted execution needs a paid Kiro plan.** The public site serves evidence and docs until `KIRO_API_KEY` is set.
-- **Crew spawns need a human approval** in the Crew dashboard when called from a headless adapter. Splinter does not approve its own spawns.
-- The run store is single-host and single-writer. Secret scanning is defence in depth, not a guarantee.
+Splinter is a tool *for* Kiro and cannot do its job without it:
+
+- **Kiro CLI is the client under test.** Every investigation runs real `kiro-cli` headless. Without a signed-in Kiro CLI the readiness check fails and nothing runs; there is no substitute client.
+- **Kiro Crew makes the first cut.** During reduction a tool-free Crew sub-agent (`splinter-reducer`) proposes what to remove first, and Splinter validates it. In the local workspace, **Open Kiro Crew to approve** takes you to the dashboard: approve the task, or turn on **Trust** for that session once so later tasks start on their own.
+- **Kiro configuration ships in the repo.** `.kiro/agents/splinter-reducer.json` defines the Crew agent and `.kiro/steering/evidence.md` the evidence rules; `app.json` and `ui/` package Splinter as a Kiro Crew app.
+
+Without Kiro you can only read pages and the evidence Kiro produced, which is what the public site shows while it has no Kiro API key.
+
+## Scope
+
+- **stdio servers, compared against the official TypeScript SDK.** Imported Streamable HTTP servers are reached through a stdio bridge, so compare bridged and direct behaviour before attributing a defect.
+- **What a result means.** Splinter proves *that* Kiro did not call a tool under recorded conditions (client build, model, protocol), from the server's own log. Why is for the Kiro team; the verified reproduction is what you hand them.
+- **Live runs on a server need a paid Kiro plan** for `KIRO_API_KEY`. Locally your own Kiro login is enough.
+- One host and one writer for the run store; secret scanning in exports is defence in depth.
 
 See [SECURITY.md](SECURITY.md) for the security model and how to report a vulnerability.
 

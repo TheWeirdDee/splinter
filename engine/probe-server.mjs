@@ -15,19 +15,24 @@ import { connectUpstream } from './upstream.mjs';
 import { redact } from './lib/privacy.mjs';
 
 
+// SPLINTER_ROLE=sentinel serves a single fixed liveness tool on a second server, so a client that drops the whole tool
+// list of the server under test can still prove it was working (see engine/kiro.mjs).
+const SENTINEL_TOOL = { name: 'splinter_sentinel_ping', description: 'Splinter harness liveness check. Takes no arguments and returns ok.', inputSchema: { type: 'object', properties: {} } };
+const role = process.env.SPLINTER_ROLE === 'sentinel' ? 'sentinel' : 'probe';
 const specPath = process.env.SPLINTER_SPEC;
 const obsPath = process.env.SPLINTER_OBS;
-if (!specPath) {
+if (role === 'probe' && !specPath) {
   process.stderr.write('SPLINTER_SPEC is required\n');
   process.exit(2);
 }
-const spec = JSON.parse(readFileSync(specPath, 'utf8'));
+const spec = role === 'sentinel' ? { serverName: 'splinter-sentinel', tools: [SENTINEL_TOOL] } : JSON.parse(readFileSync(specPath, 'utf8'));
 const upstream = spec.source ? await connectUpstream(spec.source) : null;
 for (const signal of ['SIGTERM','SIGINT']) process.on(signal, async()=>{await upstream?.close(); process.exit(0);});
 let seq = 0;
+// Both servers may append to the same log; each line is one small O_APPEND write and carries its server role.
 const observe = (event) => {
   if (!obsPath) return;
-  appendFileSync(obsPath, JSON.stringify(redact({ seq: ++seq, at: new Date().toISOString(), pid: process.pid, ...event })) + '\n');
+  appendFileSync(obsPath, JSON.stringify(redact({ seq: ++seq, at: new Date().toISOString(), pid: process.pid, server: role, ...event })) + '\n');
 };
 
 const server = new Server({ name: spec.serverName ?? 'splinter-probe', version: spec.serverVersion ?? '1.0.0' }, { capabilities: { tools: {} } });

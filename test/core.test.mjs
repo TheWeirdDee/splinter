@@ -86,6 +86,31 @@ test('predicate: missing evidence, auth, timeouts and an unexercised control sta
   assert.equal(evaluatePair(P, ref(), null).verdict, 'UNRESOLVED');
 });
 
+test('predicate: a dropped whole tool list is the failure only when the sentinel proves Kiro was working', () => {
+  const whole = evaluatePair(P, ref(), tgt({ controlCalled: false, sentinelCalled: true }));
+  assert.equal(whole.verdict, 'SAME_FAILURE');
+  assert.equal(whole.scope, 'whole_list');
+  assert.equal(evaluatePair(P, ref(), tgt({ controlCalled: false, sentinelCalled: false })).verdict, 'UNRESOLVED');
+  assert.equal(evaluatePair(P, ref(), tgt({ controlCalled: false, sentinelCalled: true, listRequested: false })).verdict, 'UNRESOLVED');
+  assert.equal(evaluatePair(P, ref(), tgt({ sentinelCalled: true })).scope, undefined);
+});
+
+test('kiro: sentinel calls are tracked apart from the server under test', () => {
+  const meta = { _meta: { 'io.modelcontextprotocol/clientInfo': { name: 'kiro', version: '1' } } };
+  const obs = [
+    { pid: 1, server: 'probe', direction: 'in', method: 'tools/list', payload: { params: meta } },
+    { pid: 1, server: 'probe', method: 'tools/list' },
+    { pid: 2, server: 'sentinel', direction: 'in', method: 'tools/call', payload: { params: { ...meta, name: 'splinter_sentinel_ping' } } },
+    { pid: 2, server: 'sentinel', method: 'tools/call', tool: 'splinter_sentinel_ping' },
+  ];
+  const r = classifyKiro({ exitCode: 0, timedOut: false, events: [], obs, control: 'C', target: 'T' });
+  assert.equal(r.status, 'observed');
+  assert.equal(r.listRequested, true);
+  assert.equal(r.sentinelCalled, true);
+  assert.deepEqual(r.calls, []);
+  assert.equal(r.controlCalled, false);
+});
+
 test('predicate: combine never relaxes; mixed is UNRESOLVED; hash is stable', () => {
   const S = { verdict: 'SAME_FAILURE' };
   const D = { verdict: 'DIFFERENT_OR_PASS' };
@@ -206,7 +231,7 @@ test('kiro: a clean finish with no Kiro-attributed probe traffic is unresolved, 
 test('kiro: argv is an array with scoped trust and no trust-all', () => {
   const a = kiroArgs({ prompt: probePrompt({ control: 'C', target: 'we"ird name' }) });
   assert.ok(!a.includes('--trust-all-tools') && !a.includes('-a'));
-  assert.ok(a.includes('--trust-tools=@probe'));
+  assert.ok(a.includes('--trust-tools=@probe,@sentinel'));
   assert.ok(a.includes('--require-mcp-startup'));
   assert.match(a.at(-1), /"we\\"ird name"/);
 });

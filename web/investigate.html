@@ -74,6 +74,11 @@
       </div>
       <dl class="kv" id="case-facts"></dl>
       <p class="small muted" id="hosted-note"></p>
+      <div id="crew-ready" class="crew-ready hidden">
+        <p class="small"><span id="crew-state" class="pill pill-ember">Kiro Crew</span> <span id="crew-text" class="muted"></span></p>
+        <p class="small muted">Kiro Crew asks a person to approve each sub-agent Splinter starts. Open the dashboard and approve the <code>splinter-reducer</code> task when it appears, or turn on <b>Trust</b> for that session once so later tasks start without asking.</p>
+        <p><a id="crew-open" class="btn btn-sm btn-ghost" target="_blank" rel="noopener">Open Kiro Crew to approve <span aria-hidden="true">↗</span></a></p>
+      </div>
       <p><button id="run-btn" class="btn btn-primary" type="button" disabled>Run investigation</button></p>
     </section>
 
@@ -86,7 +91,15 @@
       <div id="crew-record"></div>
     </section>
 
-    <section id="local-controls" class="hidden"><h2>Local run controls</h2><p>Pause finishes the current paired probe, then waits. Rerun preserves the original record and links the new run.</p><p><button id="pause-btn" class="btn">Pause</button> <button id="resume-btn" class="btn">Resume</button> <button id="cancel-btn" class="btn">Cancel</button> <button id="rerun-btn" class="btn">Rerun same case</button></p><h3>Saved investigations</h3><ul id="history"></ul></section>
+    <section id="local-controls" class="panel hidden" aria-labelledby="local-h">
+      <h2 id="local-h">Local runs</h2>
+      <div id="run-controls" class="hidden">
+        <p class="small muted">Pause finishes the current paired probe, then waits. Rerun keeps the original record and links the new run.</p>
+        <p class="actions"><button id="pause-btn" class="btn btn-sm btn-ghost">Pause</button><button id="resume-btn" class="btn btn-sm btn-ghost">Resume</button><button id="cancel-btn" class="btn btn-sm btn-ghost">Cancel</button><button id="rerun-btn" class="btn btn-sm btn-ghost">Rerun same case</button></p>
+      </div>
+      <h3>Saved investigations</h3>
+      <ul id="history" class="history"><li class="muted small">No saved investigations yet.</li></ul>
+    </section>
     <div id="run-area" class="hidden">
       <section class="panel" aria-labelledby="prog-h">
         <h2 id="prog-h">Progress</h2>

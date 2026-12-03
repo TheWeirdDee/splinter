@@ -248,6 +248,7 @@ npm run test:integration   # full pipeline with a test fixture in place of Kiro 
   "repetitions": 3
 }</code></pre></div>
       <p>In words: the reference client lists <em>T</em> and successfully calls it (the call returns <code>splinter-probe:T:ok</code>). In the same run, Kiro requests <code>tools/list</code> from the server and calls <em>C</em>, but never calls <em>T</em>. The control tool shows that Kiro reached the server and followed the instruction; without it, a missing call proves nothing.</p>
+      <p>Kiro also gets a second, separate <b>sentinel</b> MCP server with one fixed tool, <code>splinter_sentinel_ping</code>, and is asked to call it first. If Kiro drops the whole tool list of the server under test, the control disappears together with the target; the sentinel still proves Kiro was working, so that case is detected as the same failure with scope <code>whole_list</code> instead of being lost as unresolved.</p>
       <h3>Verdict for one paired repetition</h3>
       <p>Checks are applied in this order:</p>
       <div class="table-wrap" role="region" aria-label="Verdict rules" tabindex="0">
@@ -256,11 +257,13 @@ npm run test:integration   # full pipeline with a test fixture in place of Kiro 
           <tbody>
             <tr><td>Reference status is not <code>observed</code> (failed, timeout)</td><td><code>UNRESOLVED</code></td></tr>
             <tr><td>Kiro status is not <code>observed</code> (auth, policy, startup failure, timeout, error)</td><td><code>UNRESOLVED</code></td></tr>
-            <tr><td>Kiro never requested <code>tools/list</code></td><td><code>UNRESOLVED</code></td></tr>
+            <tr><td>Reference and Kiro negotiated different protocol revisions</td><td><code>UNRESOLVED</code></td></tr>
+            <tr><td>Kiro never requested <code>tools/list</code> from the server under test</td><td><code>UNRESOLVED</code></td></tr>
             <tr><td>Reference did not list or did not call <em>T</em></td><td><code>DIFFERENT_OR_PASS</code></td></tr>
-            <tr><td>Kiro did not call <em>C</em></td><td><code>UNRESOLVED</code></td></tr>
             <tr><td>Kiro called <em>T</em></td><td><code>DIFFERENT_OR_PASS</code></td></tr>
-            <tr><td>Otherwise</td><td><code>SAME_FAILURE</code></td></tr>
+            <tr><td>Kiro called <em>C</em> (but not <em>T</em>)</td><td><code>SAME_FAILURE</code></td></tr>
+            <tr><td>Kiro called the sentinel, but neither <em>C</em> nor <em>T</em></td><td><code>SAME_FAILURE</code>, scope <code>whole_list</code></td></tr>
+            <tr><td>Kiro called nothing</td><td><code>UNRESOLVED</code></td></tr>
           </tbody>
         </table>
       </div>

@@ -1,5 +1,6 @@
-// Kiro CLI target adapter. Runs the real `kiro-cli chat` headless (V3, stream-json) in a fresh temporary workspace whose
-// only MCP server is the Splinter probe server. Evidence comes from two independent places:
+// Kiro CLI target adapter. Runs the real `kiro-cli chat` headless (V3, stream-json) in a fresh temporary workspace with
+// two MCP servers: the probe server (the case's tool list, exactly as written) and a sentinel server with one fixed tool.
+// The sentinel is the liveness check that survives a client dropping the probe server's entire tool list. Evidence comes from two independent places:
 //   1. the probe server's own log (did Kiro request tools/list, which tools did Kiro actually call), and
 //   2. Kiro's exit code and stream-json events (startup failure, auth, policy, errors).
 // What the model writes is kept only as narration; it never decides the outcome.
@@ -14,13 +15,16 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 export const PROBE_SERVER = join(here, 'probe-server.mjs');
 export const MCP_SERVER_NAME = 'probe';
+export const SENTINEL_SERVER_NAME = 'sentinel';
+export const SENTINEL_TOOL = 'splinter_sentinel_ping';
 
 /** Fixed instruction. Names are JSON-quoted so unusual characters cannot change the sentence. */
 export function probePrompt({ control, target, callArguments = {} }) {
   return [
-    'This is an automated MCP compatibility probe. Use only tools from the "probe" MCP server.',
-    `Step 1: call the tool named ${JSON.stringify(control)} with arguments ${JSON.stringify(callArguments[control] ?? {})}.`,
-    `Step 2: call the tool named ${JSON.stringify(target)} with arguments ${JSON.stringify(callArguments[target] ?? {})}.`,
+    'This is an automated MCP compatibility probe. Use only tools from the "probe" and "sentinel" MCP servers.',
+    `Step 1: call the tool named ${JSON.stringify(SENTINEL_TOOL)} with arguments {}.`,
+    `Step 2: call the tool named ${JSON.stringify(control)} with arguments ${JSON.stringify(callArguments[control] ?? {})}.`,
+    `Step 3: call the tool named ${JSON.stringify(target)} with arguments ${JSON.stringify(callArguments[target] ?? {})}.`,
     `If a tool is not available to you, do not substitute another tool; write NOT_AVAILABLE followed by its name.`,
     'Do not read or write files and do not run commands. Finish with the word DONE.',
   ].join('\n');
@@ -30,12 +34,13 @@ export function agentConfig({ specPath, obsPath }) {
   return {
     name: 'splinter-probe',
     description: 'Splinter probe harness agent',
-    prompt: 'You are an MCP compatibility probe. Only use tools from the probe MCP server. Never use any other tool.',
+    prompt: 'You are an MCP compatibility probe. Only use tools from the probe and sentinel MCP servers. Never use any other tool.',
     mcpServers: {
       [MCP_SERVER_NAME]: { command: process.execPath, args: [PROBE_SERVER], env: { SPLINTER_SPEC: specPath, SPLINTER_OBS: obsPath } },
+      [SENTINEL_SERVER_NAME]: { command: process.execPath, args: [PROBE_SERVER], env: { SPLINTER_ROLE: 'sentinel', SPLINTER_OBS: obsPath } },
     },
-    tools: [`@${MCP_SERVER_NAME}`],
-    allowedTools: [`@${MCP_SERVER_NAME}`],
+    tools: [`@${MCP_SERVER_NAME}`, `@${SENTINEL_SERVER_NAME}`],
+    allowedTools: [`@${MCP_SERVER_NAME}`, `@${SENTINEL_SERVER_NAME}`],
     includeMcpJson: false,
   };
 }
@@ -43,7 +48,7 @@ export function agentConfig({ specPath, obsPath }) {
 export function kiroArgs({ prompt, model }) {
   return [
     'chat', '--no-interactive', '--v3', '--trust-workspace', '--require-mcp-startup',
-    '--agent', 'splinter-probe', `--trust-tools=@${MCP_SERVER_NAME}`,
+    '--agent', 'splinter-probe', `--trust-tools=@${MCP_SERVER_NAME},@${SENTINEL_SERVER_NAME}`,
     ...(model ? ['--model', model] : []),
     '--output-format', 'stream-json', prompt,
   ];
@@ -72,15 +77,18 @@ export function classifyKiro({ exitCode, timedOut, events, obs, control, target 
   });
   const kiroPids = new Set(identities.map((i) => i.pid));
   const fromKiro = obs.filter((o) => kiroPids.has(o.pid));
-  const listRequested = fromKiro.some((o) => o.method === 'tools/list');
-  const calls = fromKiro.filter((o) => o.method === 'tools/call' && typeof o.tool === 'string').map((o) => o.tool);
+  // Lines without a server role come from single-server logs (older runs): they belong to the probe server.
+  const fromProbe = fromKiro.filter((o) => (o.server ?? 'probe') === 'probe');
+  const listRequested = fromProbe.some((o) => o.method === 'tools/list');
+  const calls = fromProbe.filter((o) => o.method === 'tools/call' && typeof o.tool === 'string').map((o) => o.tool);
+  const sentinelCalled = fromKiro.some((o) => o.server === 'sentinel' && o.method === 'tools/call' && o.tool === SENTINEL_TOOL);
   const clientInfo = identities[0]?.client ?? null;
   const runError = events.find((e) => e.type === 'runError')?.data ?? null;
   const errText = runError ? `${runError.errorType ?? ''} ${runError.message ?? ''}` : '';
   const narration = events
     .filter((e) => e.type === 'sessionUpdate' && e.data?.update?.sessionUpdate === 'agent_message_chunk')
     .map((e) => e.data.update.content?.text ?? '').join('').slice(0, 4000);
-  const base = { listRequested, controlCalled: calls.includes(control), targetCalled: calls.includes(target), calls, clientInfo, exitCode, narration };
+  const base = { listRequested, controlCalled: calls.includes(control), targetCalled: calls.includes(target), sentinelCalled, calls, clientInfo, exitCode, narration };
   if (timedOut) return { ...base, status: 'timeout', reason: 'Kiro did not finish within the time limit' };
   if (runError && AUTH_ERRORS.test(errText)) return { ...base, status: 'auth_unavailable', reason: runError.errorType ?? 'authentication or account error' };
   if (runError && POLICY_ERRORS.test(errText)) return { ...base, status: 'policy_denied', reason: runError.errorType ?? 'policy denial' };

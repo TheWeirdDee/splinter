@@ -11,7 +11,7 @@ import { runReference } from '../engine/reference.mjs';
 import { runKiro } from '../engine/kiro.mjs';
 import { runInvestigation } from '../engine/investigation.mjs';
 import { buildExport, verifyExport } from '../engine/export.mjs';
-import { makePredicate, predicateHash } from '../engine/lib/predicate.mjs';
+import { makePredicate, predicateHash, evaluatePair } from '../engine/lib/predicate.mjs';
 import { enumerateUnits } from '../engine/lib/units.mjs';
 import { digest } from '../engine/lib/canonical.mjs';
 import { readZip } from '../engine/lib/zip.mjs';
@@ -86,6 +86,20 @@ test('a tool with an outputSchema is callable only when the spec supplies a stru
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('a client that drops the whole tool list is detected through the sentinel server (fixture target)', { skip: !posix }, async () => {
+  chmodSync(FAKE, 0o755);
+  const dropping = { ...spec, tools: spec.tools.map((t) => (t.name === 'target_tool' ? { ...t, description: 'fixture-drop-list' } : t)) };
+  const r = await runKiro({ spec: dropping, target: 'target_tool', control: 'control_echo', kiroBin: FAKE });
+  assert.equal(r.status, 'observed');
+  assert.equal(r.listRequested, true);
+  assert.equal(r.controlCalled, false);
+  assert.equal(r.targetCalled, false);
+  assert.equal(r.sentinelCalled, true);
+  const e = evaluatePair(makePredicate({ tool: 'target_tool', control: 'control_echo' }), { status: 'observed', exposed: true, called: true }, r);
+  assert.equal(e.verdict, 'SAME_FAILURE');
+  assert.equal(e.scope, 'whole_list');
+});
+
 test('kiro adapter attributes calls from the server log (fixture target)', { skip: !posix }, async () => {
   chmodSync(FAKE, 0o755);
   const r = await runKiro({ spec, target: 'target_tool', control: 'control_echo', kiroBin: FAKE });
@@ -93,6 +107,7 @@ test('kiro adapter attributes calls from the server log (fixture target)', { ski
   assert.equal(r.listRequested, true);
   assert.equal(r.controlCalled, true);
   assert.equal(r.targetCalled, false);
+  assert.equal(r.sentinelCalled, true);
   const missing = await runKiro({ spec, target: 'target_tool', control: 'control_echo', kiroBin: '/nonexistent/kiro-cli' });
   assert.equal(missing.status, 'error');
 });

@@ -41,9 +41,9 @@ export async function runInvestigation({ kase, runners, emit, cancelled = () => 
       emit('probe.started', { label, rep, side: 'target' });
       const tgt = await runners.kiro({ spec, target: predicate.tool, control: predicate.control, timeoutMs: budget.perProbeMs, cancelled });
       probeCount += 1;
-      emit('probe.completed', { label, rep, side: 'target', status: tgt.status, reason: tgt.reason, listRequested: tgt.listRequested, controlCalled: tgt.controlCalled, targetCalled: tgt.targetCalled, clientInfo: tgt.clientInfo, durationMs: tgt.durationMs });
+      emit('probe.completed', { label, rep, side: 'target', status: tgt.status, reason: tgt.reason, listRequested: tgt.listRequested, controlCalled: tgt.controlCalled, targetCalled: tgt.targetCalled, sentinelCalled: tgt.sentinelCalled ?? false, clientInfo: tgt.clientInfo, durationMs: tgt.durationMs });
       const e = evaluatePair(predicate, ref, tgt);
-      const record=redact({ specDigest: digest(spec), spec, label, rep, verdict: e.verdict, reason: e.reason, reference: summariseRef(ref), target: summariseTgt(tgt) });
+      const record=redact({ specDigest: digest(spec), spec, label, rep, verdict: e.verdict, reason: e.reason, ...(e.scope ? { scope: e.scope } : {}), reference: summariseRef(ref), target: summariseTgt(tgt) });
       traceBytes+=Buffer.byteLength(JSON.stringify(record));
       if(traceBytes>16000000){evidenceExhausted=true;emit('run.warning',{code:'EVIDENCE_BUDGET'});return {verdict:'UNRESOLVED',reason:'Evidence byte budget exhausted',ref,tgt};}
       trace.push(record);
@@ -158,5 +158,5 @@ export async function runInvestigation({ kase, runners, emit, cancelled = () => 
 }
 
 const summariseRef = (r) => ({ status: r.status, exposed: r.exposed, called: r.called, clientVersion: r.clientVersion, sdkEra: r.sdkEra ?? 'legacy', listedCount: r.listed?.length ?? null, observations: r.observations ?? [], protocolVersion: r.protocolVersion ?? null, error: r.error ? String(r.error).slice(0, 200) : null });
-const summariseTgt = (t) => ({ status: t.status, reason: t.reason, listRequested: t.listRequested, controlCalled: t.controlCalled, targetCalled: t.targetCalled, calls: t.calls, clientInfo: t.clientInfo, protocolVersion: t.protocolVersion ?? null, exitCode: t.exitCode, observations: t.observations ?? [], exposure: t.exposure ?? 'unknown', model: t.model ?? null, stderr: t.stderr ?? '', truncated: t.truncated ?? false });
+const summariseTgt = (t) => ({ status: t.status, reason: t.reason, listRequested: t.listRequested, controlCalled: t.controlCalled, targetCalled: t.targetCalled, sentinelCalled: t.sentinelCalled ?? false, calls: t.calls, clientInfo: t.clientInfo, protocolVersion: t.protocolVersion ?? null, exitCode: t.exitCode, observations: t.observations ?? [], exposure: t.exposure ?? 'unknown', model: t.model ?? null, stderr: t.stderr ?? '', truncated: t.truncated ?? false });
 const stripPair = (p) => ({ verdict: p.verdict, reason: p.reason, reference: summariseRef(p.ref), target: p.tgt ? summariseTgt(p.tgt) : null });

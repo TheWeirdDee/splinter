@@ -132,7 +132,8 @@ async function readiness() {
     try { const {stdout} = await pexec(config.kiroBin, ['chat', '--help'], {timeout:10000}); out.kiro.capable = ['--no-interactive', '--output-format', '--agent', '--require-mcp-startup'].every(f => stdout.includes(f)); } catch {}
   }
   out.platformSupported = process.platform !== 'win32';
-  out.crew = { reachable: (await crewHealth()).reachable };
+  // The dashboard link is a loopback address of the operator's own gateway, so only a local server reveals it.
+  out.crew = { reachable: (await crewHealth()).reachable, dashboard: config.mode === 'local' ? crewConfig().url : null };
   readyCache = { at: Date.now(), value: out };
   return out;
 }
@@ -152,7 +153,7 @@ async function execute(run, kase) {
   let kiroCli = null;
   try { kiroCli = (await pexec(config.kiroBin, ['--version'], { timeout: 10_000 })).stdout.trim(); } catch { /* recorded as null */ }
   // Every outcome, including "no divergence", records which client build was actually examined.
-  run.environment = { ...(run.environment ?? {}), harness: 'cli-v3', kiroCli };
+  run.environment = { ...(run.environment ?? {}), harness: 'cli-v3-sentinel', kiroCli };
   store.save(run);
   try {
     const result = await runInvestigation({
@@ -174,7 +175,7 @@ async function execute(run, kase) {
           const kiroClient = x.verification.at(-1)?.target?.clientInfo;
           const art = buildExport({
             ...x, runId: run.id, createdAt: new Date().toISOString(),
-            environment: environmentInfo({ kiroModel: config.kiroModel ?? null, harness: "cli-v3", kiroCli, kiroClient: kiroClient ? `${kiroClient.name} ${kiroClient.version}` : null, referenceSdk: x.verification.at(-1)?.reference?.clientVersion ?? null }),
+            environment: environmentInfo({ kiroModel: config.kiroModel ?? null, harness: "cli-v3-sentinel", kiroCli, kiroClient: kiroClient ? `${kiroClient.name} ${kiroClient.version}` : null, referenceSdk: x.verification.at(-1)?.reference?.clientVersion ?? null }),
           });
           const v = await verifyExport(art.zip, { repetitions: kase.budget.verifyRepetitions, cancelled: isCancelled });
           if (v.status === 'verified') store.saveArtifact(run.id, art.zip);

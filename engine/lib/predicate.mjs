@@ -3,7 +3,9 @@
 // Predicate (immutable, hashed): the reference client lists AND successfully calls tool T; in the same comparable
 // run Kiro demonstrably reaches the server (tools/list observed server-side) and calls the control tool C, but never
 // calls T. The control tool is the positive control: if Kiro did not call C either, the model may simply not have
-// followed the instruction, so the repetition is UNRESOLVED, never counted as the failure.
+// followed the instruction, so the repetition is UNRESOLVED, never counted as the failure. One exception: when Kiro still
+// calls the sentinel tool on a second server, it was working, so losing both C and T means it dropped the whole tool list
+// of the server under test; that is reported as the same failure with scope "whole_list".
 import { z } from 'zod';
 import { digest } from './canonical.mjs';
 
@@ -52,9 +54,12 @@ export function evaluatePair(predicate, ref, tgt) {
   if (!ref.exposed || !ref.called) {
     return { verdict: 'DIFFERENT_OR_PASS', reason: `reference did not ${ref.exposed ? 'call' : 'expose'} ${predicate.tool}` };
   }
-  if (!tgt.controlCalled) return { verdict: 'UNRESOLVED', reason: `target did not call control tool ${predicate.control}` };
   if (tgt.targetCalled) return { verdict: 'DIFFERENT_OR_PASS', reason: `target called ${predicate.tool}` };
-  return { verdict: 'SAME_FAILURE', reason: `reference exposed and called ${predicate.tool}; Kiro called ${predicate.control} but never ${predicate.tool}` };
+  if (tgt.controlCalled) return { verdict: 'SAME_FAILURE', reason: `reference exposed and called ${predicate.tool}; Kiro called ${predicate.control} but never ${predicate.tool}` };
+  // The control lives on the server under test, so it vanishes too when a client drops that server's whole tool list.
+  // The sentinel on a second server proves Kiro was still working; without it the run says nothing.
+  if (tgt.sentinelCalled) return { verdict: 'SAME_FAILURE', scope: 'whole_list', reason: `reference exposed and called ${predicate.tool}; Kiro listed the server under test and called the sentinel on a second server, but called neither ${predicate.control} nor ${predicate.tool} (the whole tool list was dropped)` };
+  return { verdict: 'UNRESOLVED', reason: `target called neither the control tool ${predicate.control} nor the sentinel` };
 }
 
 /** All repetitions must agree; anything mixed or unresolved is UNRESOLVED (never relaxed). */
