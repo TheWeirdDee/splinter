@@ -17,6 +17,8 @@ COPY export-template ./export-template
 COPY scripts ./scripts
 # Writable data directory owned by the runtime user; a named volume mounted here inherits that ownership.
 RUN mkdir -p /data && chown node:node /data
+COPY docker-entrypoint.sh /usr/local/bin/splinter-entrypoint
+RUN chmod 0755 /usr/local/bin/splinter-entrypoint
 
 USER node
 # Pinned so recorded evidence names the exact client version. Override with --build-arg KIRO_VERSION=...
@@ -33,4 +35,7 @@ ENV PATH=/home/node/.local/bin:$PATH \
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+# Start as root only so the entrypoint can take ownership of a host-mounted /data volume; it then runs Splinter as node.
+USER root
+ENTRYPOINT ["splinter-entrypoint"]
 CMD ["node", "server/index.mjs"]
