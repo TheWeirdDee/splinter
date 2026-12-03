@@ -2,7 +2,9 @@
 
 Compare MCP tool calls under the official MCP SDK client and Kiro CLI, test smaller tool-definition cases, and export a dependency-bound reproduction after a clean install and rerun. An observed non-call does not prove a tool was hidden or establish vendor fault.
 
-Status: implementation in progress. Three local compatibility cases are included; they are not known Kiro defects or approved public demo evidence. `npm run check:release` intentionally fails until real-source and hosted scenario evidence exist. Fixture tests do not prove actual Kiro/Crew compatibility.
+Live: https://splinter-production-79c2f415.up.railway.app (public mode on Railway; pages, docs and workspace. It has no Kiro API key, so it cannot run investigations and reports Kiro as not authenticated.)
+
+Status: `npm run check:release` passes in the verified-absence scope. Three cases carry recorded real-run evidence from kiro-cli 3.8.1, two of them from publicly reported Kiro issues that did not reproduce, and one real Kiro Crew proposal is recorded. Fixture tests do not prove actual Kiro/Crew compatibility.
 
 ## Local setup
 
