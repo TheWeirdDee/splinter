@@ -14,7 +14,7 @@
   const STAGES = {
     queued: ['Queued', 'active'], baseline: ['Baseline runs', 'active'], crew: ['Kiro Crew proposal', 'active'], reducing: ['Reducing', 'active'],
     verifying: ['Verifying in fresh runs', 'active'], exporting: ['Packaging and clean-room check', 'active'],
-    completed_candidate: ['Candidate reproduced; package unverified', 'warn'], completed_reproduced: ['Package verified under recorded conditions', 'ok'], completed_no_divergence: ['No divergence reproduced', 'warn'],
+    completed_candidate: ['Candidate reproduced; package unverified', 'warn'], completed_reproduced: ['Package verified under recorded conditions', 'ok'], completed_no_divergence: ['No divergence: Kiro called the tool', 'ok'],
     inconclusive: ['Inconclusive', 'warn'], cancelled: ['Cancelled', 'warn'], failed: ['Failed', 'warn'],
   };
   const TERMINAL = new Set(['completed_candidate', 'completed_reproduced', 'completed_no_divergence', 'inconclusive', 'cancelled', 'failed']);
@@ -259,7 +259,10 @@
       case 'run.state_changed': setStatus(d.state); if (STAGES[d.state] && !TERMINAL.has(d.state)) addTimeline(STAGES[d.state][0] + '…', 'active', ev.at); break;
       case 'probe.completed': renderProbe(d); break;
       case 'baseline.completed':
-        addTimeline(d.verdict === 'SAME_FAILURE' ? 'Baseline reproduced in every fresh paired run.' : `Baseline did not reproduce reliably: ${d.reasons.join('; ')}`, d.verdict === 'SAME_FAILURE' ? 'ok' : 'warn', ev.at);
+        // A clean pass is a result, not a warning: say plainly what both clients did.
+        if (d.verdict === 'SAME_FAILURE') addTimeline('Failure reproduced in every fresh paired run: the reference called the tool, Kiro never did.', 'ok', ev.at);
+        else if (d.verdict === 'DIFFERENT_OR_PASS') addTimeline(`Kiro called ${kase?.target ?? 'the tool'} in every paired run, just like the reference client. No divergence.`, 'ok', ev.at);
+        else addTimeline(`Inconclusive baseline: ${[...new Set(d.reasons)].join('; ')}`, 'warn', ev.at);
         break;
       case 'agent.dispatched': {
         const box = $('crew-out'); box.replaceChildren(el('p', { text: 'Kiro Crew task sent with sanitised evidence and the allowed removal list. Approve it in the Crew dashboard to let it start.' }));
@@ -272,7 +275,7 @@
       case 'verification.completed': addTimeline(d.verdict === 'SAME_FAILURE' ? 'Reduced case reproduced in every fresh verification run.' : `Verification did not hold: ${d.reasons.join('; ')}`, d.verdict === 'SAME_FAILURE' ? 'ok' : 'warn', ev.at); break;
       case 'artifact.state_changed': addTimeline(d.status === 'verified' ? 'Package re-run from a clean install: verified.' : `Package not verified: ${d.reason}`, d.status === 'verified' ? 'ok' : 'warn', ev.at); break;
       case 'run.warning': addTimeline(`Warning: ${d.code}`, 'warn', ev.at); break;
-      case 'run.completed': case 'run.finished': setStatus(d.state); if (ev.type === 'run.finished') { addTimeline(d.message ?? 'Finished.', d.state === 'completed_reproduced' ? 'ok' : 'warn', ev.at); finish(); } break;
+      case 'run.completed': case 'run.finished': setStatus(d.state); if (ev.type === 'run.finished') { addTimeline(d.message ?? 'Finished.', ['completed_reproduced', 'completed_no_divergence'].includes(d.state) ? 'ok' : 'warn', ev.at); finish(); } break;
       default: break;
     }
   }
@@ -343,6 +346,11 @@
     const ok = run.state === 'completed_reproduced';
     out.append(el('div', { class: `notice ${ok ? 'ok' : ''}` }, el('p', { text: run.message ?? '' })));
     const res = run.result;
+    // Nothing reproduced means nothing to reduce: say so instead of leaving empty panels behind.
+    if (!res?.reduction && ['completed_no_divergence', 'inconclusive'].includes(run.state)) {
+      $('crew-out').textContent = 'Not needed: no failure reproduced, so there was nothing to reduce.';
+      if (trialRows === 0) $('trials').replaceChildren(el('tr', {}, el('td', { colspan: '4', class: 'muted', text: 'No trials: there was nothing to reduce.' })));
+    }
     if (res?.reduction) {
       const red = res.reduction;
       const facts = el('dl', { class: 'kv' });
