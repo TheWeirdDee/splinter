@@ -9,6 +9,7 @@
 <link rel="canonical" href="/docs">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Splinter docs">
+<meta property="og:url" content="/docs">
 <meta property="og:description" content="Setup, configuration, the failure predicate, reduction grammar, export format, reproduction exit codes and the HTTP API.">
 
 <meta property="og:image" content="/assets/og.png">
@@ -116,19 +117,27 @@
 
     <!-- ================= QUICK START ================= -->
     <section id="quick-start" class="doc-sec">
-      <h2>Quick start (hosted)</h2>
-      <ol class="doc-steps">
-        <li>Open <a href="/investigate">/investigate</a>. The page loads the approved case from <code>/api/cases</code> and shows its tools, target and control.</li>
-        <li>Press <b>Run investigation</b>. The browser sends only the case ID; nothing you type is executed.</li>
-        <li>The page switches to a permanent run link, <code>/runs/&lt;id&gt;</code>, and streams progress. You can reload or share the link while the run is retained.</li>
-        <li>Watch the reference and Kiro outcomes, the Crew proposal and whether it was kept, and each reduction trial.</li>
-        <li>If the reduced case is verified, download the ZIP and the issue draft.</li>
-      </ol>
+      <h2>Quick start</h2>
       <div class="callout callout-warn">
-        <p class="callout-title">A hosted run needs an approved case</p>
-        <p>The hosted app only runs a case whose baseline has been verified against real Kiro and that is marked <code>"hosted": true</code>. Until one is published, <a href="/investigate">/investigate</a> says so and the Run button stays disabled.</p>
+        <p class="callout-title">Current status: hosted runs are paused</p>
+        <p>The public site has no Kiro account, so it shows <a href="/evidence">recorded evidence</a> instead of running cases. Every recorded investigation was produced with real <code>kiro-cli 3.8.1</code> on a local machine. To produce your own, run Splinter locally.</p>
       </div>
-      <p>If someone else already started the same case, pressing Run attaches you to that run instead of starting a second one.</p>
+      <h3>Five-minute local run</h3>
+      <ol class="doc-steps">
+        <li>On Linux, macOS or WSL with Node.js 22+, install and sign in to Kiro CLI: <code>curl -fsSL https://cli.kiro.dev/install | bash</code>, then <code>kiro-cli login</code>.</li>
+        <li>Clone and start Splinter (commands below). On WSL, clone into the Linux filesystem (for example <code>~/splinter</code>), not under <code>/mnt/c</code>.</li>
+        <li>Open <code>http://localhost:8080/investigate</code>, choose <b>Basic stdio compatibility</b>, and press <b>Run investigation</b>.</li>
+        <li>Expect <b>No divergence reproduced</b> after three paired runs: Kiro calls the target tool just like the reference client. That is the correct result for this lab case, so there is nothing to reduce and no ZIP is produced.</li>
+        <li>To check a reported Kiro issue, choose <b>Root-level oneOf in outputSchema (kirodotdev/Kiro#10830)</b>; to investigate your own server, <a href="#local-intake">import it</a>.</li>
+      </ol>
+      <div class="codeblock"><div class="codeblock-head"><span>bash</span></div><pre tabindex="0"><code>git clone https://github.com/TheWeirdDee/splinter ~/splinter
+cd ~/splinter
+npm ci --ignore-scripts
+cp .env.example .env        # defaults are local-only; never commit .env
+node --env-file=.env server/index.mjs</code></pre></div>
+      <p>Each paired run costs one Kiro model turn from your account (a few credits per investigation; <code>SPLINTER_KIRO_MODEL=qwen3-coder-next</code> uses the cheapest model).</p>
+      <h3>Hosted runs (when enabled)</h3>
+      <p>A hosted server with a Kiro API key runs only cases marked <code>"hosted": true</code>. Pressing <b>Run investigation</b> sends only the case ID; the page switches to a permanent <code>/runs/&lt;id&gt;</code> link and streams progress, and a second visitor pressing Run is attached to the same run.</p>
     </section>
 
     <!-- ================= RUN LOCALLY ================= -->
@@ -142,10 +151,10 @@
         <li>A Kiro Crew gateway and installed tool-free splinter-reducer agent for a real Crew contribution. Without it, the Crew step is recorded as failed and the reducer continues on its own.</li>
       </ul>
       <h3>Install and start</h3>
-      <div class="codeblock"><div class="codeblock-head"><span>bash</span></div><pre tabindex="0"><code>git clone https://github.com/TheWeirdDee/splinter
-cd splinter
-npm ci
-cp .env.example .env        # then edit .env; never commit it
+      <div class="codeblock"><div class="codeblock-head"><span>bash</span></div><pre tabindex="0"><code>git clone https://github.com/TheWeirdDee/splinter ~/splinter
+cd ~/splinter
+npm ci --ignore-scripts
+cp .env.example .env        # defaults are local-only; never commit .env
 node --env-file=.env server/index.mjs</code></pre></div>
       <p>The local server binds to loopback at <code>http://localhost:8080</code> by default. <code>npm start</code> and <code>npm run dev</code> (restarts on code changes) start the same server but do not read <code>.env</code> by themselves: export the variables in your shell first, or use the <code>--env-file</code> form above.</p>
       <h3>Checks and tests</h3>
@@ -164,7 +173,7 @@ npm run test:integration   # full pipeline with a test fixture in place of Kiro 
       <h3>Run controls and access</h3><p>Local mode provides history, deletion of finished runs, cancel, pause before the next pair, resume and linked reruns. Endpoints are <code>GET /api/runs</code>, <code>DELETE /api/runs/:id</code> and <code>POST /api/runs/:id/cancel|pause|resume|rerun</code>. Public mode refuses these operations. A non-loopback local bind requires <code>SPLINTER_ADMIN_TOKEN</code> of at least 24 characters; use the workspace authentication form.</p>
       <p>Reruns retain the original record and link the new environment; arbitrary-version regression matrices and shared user grants remain incomplete. Restart fails interrupted work rather than replaying side effects. Pause lets the current pair finish.</p>
       <h3>Evidence and completion</h3><p>The probe captures incoming/outgoing JSON-RPC and selected semantic events. Observations are redacted before storage and proposals. Candidate digests/removal sets, bounded stderr and negotiated revision are retained when observable. Target exposure remains unknown: repeated non-call is not proof of tool rejection. Candidate-only reproduction uses <code>completed_candidate</code>; <code>completed_reproduced</code> requires a verified package.</p>
-      <h3>Release status</h3><p>Three local compatibility cases are included, without known-defect claims. <code>npm run check:release</code> fails without three verified public scenarios and an independently sourced real failure. Native Crew source uses root <code>app.json</code>; actual host installation, shared access, browser/screen-reader acceptance and public deployment require separate evidence. See the repository README and SECURITY.md for current setup and operational limits.</p>
+      <h3>Release status</h3><p><code>npm run check:release</code> passes in the verified-absence scope: three cases carry evidence from finished real kiro-cli investigations (two from publicly reported Kiro issues that did not reproduce in kiro-cli 3.8.1), and one real Kiro Crew proposal is recorded in <code>evidence/crew-check.json</code>. No Kiro defect is claimed. The public site at Railway serves pages and recorded evidence; hosted execution needs a Kiro API key and stays off until one is configured (<code>SPLINTER_RELEASE_HOSTED=1</code> adds those checks). Browser/screen-reader acceptance and native Crew app installation still need separate review.</p>
     </section>
 
     <!-- ================= CONFIGURATION ================= -->

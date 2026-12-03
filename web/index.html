@@ -8,7 +8,8 @@
 <link rel="canonical" href="/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Splinter: find the case inside the failure">
-<meta property="og:description" content="Compare the official MCP SDK client with Kiro, let Kiro Crew pick the first cut, and download a reproduction that was re-run from a clean install.">
+<meta property="og:description" content="Compare the official MCP SDK client with Kiro CLI on the same server, read the calls from the server log, and shrink a real non-call into a verified reproduction. Recorded against kiro-cli 3.8.1.">
+<meta property="og:url" content="/">
 
 <meta property="og:image" content="/assets/og.png">
 <meta property="og:image:width" content="1200">
@@ -47,7 +48,7 @@
       <a href="/docs">Docs</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <a class="btn btn-light btn-sm header-cta" href="/investigate">Run investigation <span aria-hidden="true">→</span></a>
+    <a class="btn btn-light btn-sm header-cta" href="/evidence">See the evidence <span aria-hidden="true">→</span></a>
   </div>
 </header>
 
@@ -76,10 +77,10 @@
       </h1>
       <p class="lede" data-intro>When an MCP tool works in one client and <b class="em">Kiro</b> never calls it, Splinter tests smaller tool-definition cases against an observed non-call, checks fresh runs, and offers a package only after its own verification passes.</p>
       <div class="ctas" data-intro>
-        <a class="btn btn-light magnetic" href="/investigate">Run investigation <span aria-hidden="true">→</span></a>
-        <a class="btn btn-dark magnetic" href="/docs">Read the docs</a>
+        <a class="btn btn-light magnetic" href="/evidence">View recorded evidence <span aria-hidden="true">→</span></a>
+        <a class="btn btn-dark magnetic" href="/docs#run-locally">Run it locally</a>
       </div>
-      <p class="fine" data-intro>Free and open source · MIT · stdio MCP servers</p>
+      <p class="fine" data-intro>Verified on kiro-cli 3.8.1 · 3 recorded investigations · 1 validated Kiro Crew proposal · MIT</p>
     </div>
 
     <div class="sticky" aria-hidden="true">
@@ -267,7 +268,7 @@
           <p class="hand who-tag">“it works everywhere else!”</p>
           <h3>MCP server authors</h3>
           <p>You built a server and Kiro skips one of your tools. Splinter turns that hunch into a small case, with evidence from Splinter’s probe server. Local cases currently use tool-definition JSON, not arbitrary server imports.</p>
-          <ul><li>Runs your stdio server unchanged</li><li>Separates auth and timeouts from the bug</li><li>Local install for private servers</li></ul>
+          <ul><li>Reaches your server through a stdio bridge</li><li>Separates auth and timeouts from the bug</li><li>Local install for private servers</li></ul>
         </article>
         <article class="who-card">
           <p class="hand who-tag">“send me something I can run”</p>
@@ -373,11 +374,11 @@
   <!-- ================= FINAL CTA ================= -->
   <section class="final" aria-labelledby="final-h" data-ghosts="final">
     <div class="wrap">
-      <p class="hand final-note" data-reveal>no sign-in needed</p>
+      <p class="hand final-note" data-reveal>five minutes, locally</p>
       <h2 id="final-h">Got a tool Kiro <span class="hl"><span class="hl-bg" aria-hidden="true"></span><span class="hl-text">won't call?</span></span></h2>
-      <p class="sub" data-reveal>Watch one approved case come apart, live, then download the reproduction.</p>
+      <p class="sub" data-reveal>See what Splinter recorded against real Kiro, then point it at your own server on your machine.</p>
       <div class="ctas" data-reveal>
-        <a class="btn btn-light magnetic" href="/investigate">Run investigation <span aria-hidden="true">→</span></a>
+        <a class="btn btn-light magnetic" href="/evidence">View recorded evidence <span aria-hidden="true">→</span></a>
         <a class="btn btn-dark magnetic" href="/docs#run-locally">Run it locally</a>
       </div>
     </div>
@@ -395,7 +396,7 @@
     </div>
     <nav aria-label="Product">
       <p class="footer-h">Product</p>
-      <a href="/investigate">Run investigation</a>
+      <a href="/evidence">Evidence and workspace</a>
       <a href="#how">How it works</a>
       <a href="/docs">Docs</a>
     </nav>

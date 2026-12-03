@@ -12,6 +12,7 @@ COPY engine ./engine
 COPY server ./server
 COPY web ./web
 COPY cases ./cases
+COPY evidence ./evidence
 COPY export-template ./export-template
 COPY scripts ./scripts
 # Writable data directory owned by the runtime user; a named volume mounted here inherits that ownership.

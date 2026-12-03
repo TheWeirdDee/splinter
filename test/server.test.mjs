@@ -101,3 +101,24 @@ test('operator token protects local history',async()=>{
     const r=await fetch(`${base}/api/runs`,{headers:{authorization:`Bearer ${config.adminToken}`}});assert.equal(r.status,200);
   }finally{config.adminToken='';}
 });
+
+test('recorded evidence is served read-only from the committed files', async () => {
+  const r = await fetch(`${base}/api/evidence`);
+  assert.equal(r.status, 200);
+  const body = await r.json();
+  assert.ok(Array.isArray(body.cases));
+  for (const c of body.cases) {
+    assert.match(c.kiroCli, /^kiro-cli \d/);
+    assert.ok(c.pairs.length >= 3);
+    assert.match(c.file, /^cases\/[a-z0-9-]+\/evidence\.json$/);
+  }
+  assert.equal((await fetch(`${base}/api/evidence`, { method: 'POST' })).status === 200, false);
+});
+
+test('pages reference stylesheets and scripts with a content hash', async () => {
+  const html = await (await fetch(`${base}/evidence`)).text();
+  assert.match(html, /\/assets\/styles\.css\?v=[0-9a-f]{12}"/);
+  assert.match(html, /\/assets\/investigate\.js\?v=[0-9a-f]{12}"/);
+  const css = await fetch(`${base}/assets/styles.css?v=anything`);
+  assert.equal(css.status, 200);
+});

@@ -2,13 +2,13 @@
 // Public users can start ONE thing: an approved, hosted case by ID. Commands, configs, credentials and destinations are
 // all server-side. Every response that could carry private data is no-store.
 import { createServer } from 'node:http';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, readdirSync } from 'node:fs';
 import { join, dirname, extname, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import os from 'node:os';
-import { timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual, createHash } from 'node:crypto';
 import { redact } from '../engine/lib/privacy.mjs';
 import { RunStore, TERMINAL } from './store.mjs';
 import { listCases } from '../engine/case.mjs';
@@ -21,6 +21,8 @@ import { buildExport, verifyExport } from '../engine/export.mjs';
 const pexec = promisify(execFile);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(root, 'web');
+// Content hash of the stylesheets and scripts: asset links carry it so a deploy is never masked by a day-long cache.
+const ASSET_VERSION = (() => { const h = createHash('sha256'); for (const n of readdirSync(join(WEB, 'assets')).filter((n) => /\.(css|js)$/.test(n)).sort()) h.update(n).update(readFileSync(join(WEB, 'assets', n))); return h.digest('hex').slice(0, 12); })();
 const env = process.env;
 const positive = (name, fallback, max) => {
   const n = Number(env[name] ?? fallback);
@@ -84,6 +86,30 @@ const publicCase = (c) => ({
   target: c.target, control: c.control, tools: c.spec.tools.length, units: c.units.length, budget: c.budget, predicateHash: c.predicateHash,
 });
 const hostedCases = () => listCases(env.SPLINTER_CASES_DIR).filter((c) => config.mode === 'local' || c.hosted);
+
+// Recorded real-run evidence committed with the source (cases/<id>/evidence.json, evidence/crew-check.json).
+// Read-only and identical in every mode; an evidence file is shown only while it still matches its case.
+const readJson = (p) => { try { return JSON.parse(readFileSync(p, 'utf8')); } catch { return null; } };
+function recordedEvidence() {
+  const cases = listCases().flatMap((c) => {
+    const e = readJson(join(c.dir, 'evidence.json'));
+    if (!e || e.fixture !== false || e.specDigest !== c.specDigest || e.predicateHash !== c.predicateHash) return [];
+    const issue = c.provenance.notes.match(/https:\/\/github\.com\/kirodotdev\/Kiro\/issues\/\d+/)?.[0] ?? null;
+    return [{
+      id: c.id, title: c.title, summary: c.summary, provenance: c.provenance.kind, issue, target: c.target, control: c.control,
+      state: e.state, message: e.message, finishedAt: e.finishedAt, kiroCli: e.kiroCli, kiroClient: e.kiroClient, model: e.model,
+      protocolVersion: e.protocolVersion, referenceSdk: e.referenceSdk, runId: e.runId, runSha256: e.runSha256,
+      pairs: e.pairs.map((p) => ({ rep: p.rep, verdict: p.verdict, referenceCalled: p.referenceCalled, kiroCalls: p.kiroCalls })),
+      file: `cases/${c.id}/evidence.json`,
+    }];
+  });
+  const k = readJson(join(root, 'evidence', 'crew-check.json'));
+  const crew = k?.ok && k.proposal?.ok ? {
+    taskId: k.taskId, agent: k.agent, outcome: k.outcome, credits: k.credits, recordedAt: k.recordedAt, caseId: k.caseId,
+    remove: k.proposal.proposal.remove, rationale: k.proposal.proposal.rationale, file: 'evidence/crew-check.json',
+  } : null;
+  return { cases, crew, source: 'https://github.com/TheWeirdDee/splinter' };
+}
 
 const publicRun = (run) => ({
   id: run.id, caseId: run.caseId, state: run.state, message: run.message ?? null, seq: run.seq, createdAt: run.createdAt,
@@ -234,6 +260,7 @@ async function api(req, res, url) {
   if (p === '/api/health' && req.method === 'GET') return json(res, 200, { ok: true, version: pkg.version });
   if (p === '/api/ready' && req.method === 'GET') return json(res, 200, await readiness());
   if (p === '/api/cases' && req.method === 'GET') return json(res, 200, { cases: hostedCases().map(publicCase) });
+  if (p === '/api/evidence' && req.method === 'GET') return json(res, 200, recordedEvidence());
 
   if (p === '/api/runs' && req.method === 'POST') {
     if (!String(req.headers['content-type'] ?? '').startsWith('application/json')) return fail(res, 415, 'INVALID_INPUT', 'Send JSON.');
@@ -322,7 +349,7 @@ const SECURITY = {
   'x-frame-options': 'DENY',
   'permissions-policy': 'camera=(), microphone=(), geolocation=()',
 };
-const ROUTES = { '/': 'index.html', '/investigate': 'investigate.html', '/docs': 'docs.html' };
+const ROUTES = { '/': 'index.html', '/investigate': 'investigate.html', '/evidence': 'investigate.html', '/docs': 'docs.html' };
 
 function serveStatic(req, res, url) {
   let file = ROUTES[url.pathname];
@@ -341,9 +368,10 @@ function serveStatic(req, res, url) {
   if (req.method === 'HEAD') return res.end();
   let content=readFileSync(target);
   if(ext==='.html') content=Buffer.from(content.toString('utf8')
+    .replace(/(href|src)="(\/assets\/[^"?]+\.(?:css|js))"/g, (_, attr, path) => `${attr}="${path}?v=${ASSET_VERSION}"`)
     .replace(/<link rel="canonical" href="([^"]+)">/g,(_,path)=>config.publicUrl ? `<link rel="canonical" href="${config.publicUrl}${path}">` : '')
     // Social previews need an absolute image URL; without a public origin the relative one is kept.
-    .replace(/<meta (property="og:image"|name="twitter:image") content="(\/[^"]+)">/g,(_,attr,path)=>`<meta ${attr} content="${config.publicUrl}${path}">`));
+    .replace(/<meta (property="og:image"|property="og:url"|name="twitter:image") content="(\/[^"]+)">/g,(_,attr,path)=>`<meta ${attr} content="${config.publicUrl}${path}">`));
   res.end(content);
 }
 

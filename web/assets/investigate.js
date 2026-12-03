@@ -36,9 +36,70 @@
     n.classList.toggle('ok', tone === 'ok');
     $('notice-text').textContent = text ?? '';
   }
+  function showEmpty(title, summary) {
+    $('ws-kicker').textContent = 'Evidence';
+    $('case-title').textContent = title;
+    $('case-summary').textContent = summary;
+    $('case-panel').classList.add('hidden');
+    $('run-empty').classList.remove('hidden');
+  }
+
+  const GH = 'https://github.com/TheWeirdDee/splinter/blob/main/';
+  const OUTCOME = { completed_no_divergence: ['No divergence', 'Kiro called the tool in every paired run; the reported failure did not occur in this build.'], completed_reproduced: ['Reproduced', 'Kiro never called the tool while the reference did, in every paired run.'], completed_candidate: ['Reproduced (package unverified)', 'Kiro never called the tool while the reference did.'] };
+  async function renderEvidence() {
+    const list = $('evidence-list');
+    let data;
+    try { const r = await fetch('/api/evidence'); if (!r.ok) throw new Error(); data = await r.json(); }
+    catch { list.replaceChildren(el('p', { class: 'muted', text: 'Recorded evidence could not be loaded. The files are in the repository under cases/ and evidence/.' })); return; }
+    list.replaceChildren();
+    if (!data.cases.length) list.append(el('p', { class: 'muted', text: 'No recorded evidence is published yet.' }));
+    for (const c of data.cases) {
+      let [label, meaning] = OUTCOME[c.state] ?? [c.state, ''];
+      if (!c.issue && c.state === 'completed_no_divergence') meaning = 'Kiro called the tool in every paired run, exactly like the reference client. This lab case confirms the harness end to end.';
+      const card = el('article', { class: 'ev-card' });
+      const top = el('div', { class: 'ev-top' }, el('h3', { text: c.title }), el('span', { class: `pill ${c.state === 'completed_reproduced' ? 'pill-ember' : 'pill-citron'}`, text: label }));
+      card.append(top);
+      const src = el('p', { class: 'ev-source small' });
+      if (c.issue) src.append(document.createTextNode('Source: publicly reported '), el('a', { href: c.issue, text: `kirodotdev/Kiro#${c.issue.split('/').pop()}` }));
+      else src.append(document.createTextNode('Source: Splinter lab case (baseline compatibility check)'));
+      card.append(src, el('p', { class: 'muted ev-meaning', text: meaning }));
+      const facts = el('dl', { class: 'kv' });
+      const add = (k, v) => facts.append(el('dt', { text: k }), el('dd', { text: v }));
+      add('Client', `${c.kiroCli} (${c.kiroClient})`);
+      add('Model', c.model);
+      add('Protocol', c.protocolVersion ?? 'not recorded');
+      add('Reference', `MCP TypeScript SDK ${c.referenceSdk ?? ''}`.trim());
+      add('Recorded', c.finishedAt ? new Date(c.finishedAt).toUTCString().replace(' GMT', ' UTC') : 'unknown');
+      card.append(facts);
+      const table = el('table', { class: 'trials ev-pairs' });
+      table.append(el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Pair' }), el('th', { scope: 'col', text: 'Reference called target' }), el('th', { scope: 'col', text: 'Kiro called' }))));
+      const body = el('tbody');
+      for (const p of c.pairs) body.append(el('tr', {}, el('td', { text: `#${p.rep}` }), el('td', { text: p.referenceCalled ? 'yes' : 'no' }), el('td', { text: (p.kiroCalls ?? []).join(', ') || 'nothing' })));
+      table.append(body);
+      card.append(el('div', { class: 'scroll-x', role: 'region', 'aria-label': `${c.title} paired runs`, tabindex: '0' }, table));
+      card.append(el('p', { class: 'small ev-links' }, el('a', { href: GH + c.file, text: 'Evidence file' }), document.createTextNode(' · run '), el('code', { text: c.runId.slice(0, 8) })));
+      list.append(card);
+    }
+    const crew = $('crew-record');
+    crew.replaceChildren();
+    if (data.crew) {
+      const k = data.crew;
+      const card = el('article', { class: 'ev-card ev-crew' });
+      card.append(el('div', { class: 'ev-top' }, el('h3', { text: 'Kiro Crew proposal (separate check)' }), el('span', { class: 'pill pill-citron', text: 'Validated' })));
+      card.append(el('p', { class: 'muted', text: 'A real Crew sub-agent received sanitised evidence and the allowed removal list, and returned a proposal that Splinter parsed and validated. This checks the Crew integration; it is not a reduction result.' }));
+      const facts = el('dl', { class: 'kv' });
+      const add = (n, v) => facts.append(el('dt', { text: n }), el('dd', { text: v }));
+      add('Task', k.taskId); add('Agent', k.agent); add('Proposed removal', k.remove.join(', ')); add('Rationale', k.rationale);
+      if (k.credits != null) add('Credits', k.credits.toFixed(3));
+      card.append(facts, el('p', { class: 'small ev-links' }, el('a', { href: GH + k.file, text: 'Evidence file' })));
+      crew.append(card);
+    }
+  }
+
   function setStatus(state) {
     const [label, tone] = STAGES[state] ?? [state, 'active'];
     const s = $('run-status');
+    s.classList.remove('hidden');
     s.textContent = label;
     s.dataset.tone = tone;
   }
@@ -56,20 +117,22 @@
       cases = (await c.json()).cases;
       ready = r.ok ? await r.json() : null; readiness = ready;
       $('hosted-note').textContent = ready?.mode === 'local' ? 'Local execution uses your Kiro account. Review the case and tool calls before starting.' : 'Public execution runs server-approved cases only.';
+      // The operator token only exists for a local server bound beyond loopback; public visitors never need it.
+      $('token-panel').classList.toggle('hidden', ready?.mode !== 'local');
       const selector = $('case-select'); selector.replaceChildren();
       for (const c of cases) selector.append(el('option', {value:c.id,text:c.title}));
+      $('case-picker').classList.toggle('hidden', cases.length < 2);
     } catch {
-      $('case-title').textContent = 'The hosted runner is unavailable';
-      notice('The hosted runner is unavailable right now. Local installation instructions are in the repository.');
+      showEmpty('The runner is unavailable right now', 'The recorded evidence below does not depend on it.');
       return;
     }
     kase = cases[0] ?? null;
     if (!kase) {
-      $('case-title').textContent = 'No approved case is published yet';
-      $('case-summary').textContent = 'The hosted app only runs a case after its baseline has been verified against real Kiro.';
-      $('case-panel').classList.add('hidden');
+      showEmpty('What Splinter verified against real Kiro', 'Each record below compares the official MCP SDK client with kiro-cli on the same MCP server, in fresh paired runs.');
       return;
     }
+    $('run-empty').classList.add('hidden');
+    $('ws-kicker').textContent = 'Investigation';
     $('case-panel').classList.remove('hidden');
     document.title = `${kase.title} · Splinter`;
     $('case-title').textContent = kase.title;
@@ -320,6 +383,7 @@
   }
 
   async function init() {
+    renderEvidence();
     await loadCase();
     $('run-btn').addEventListener('click', () => start());
     $('case-select').addEventListener('change', async (e) => {
