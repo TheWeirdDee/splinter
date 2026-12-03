@@ -10,7 +10,7 @@ import { digest } from './canonical.mjs';
 export const PredicateSchema = z
   .object({
     version: z.literal(1),
-    kind: z.literal('tool_presence_divergence'),
+    kind: z.enum(['tool_noncall_divergence', 'tool_presence_divergence']),
     stage: z.literal('tools_list'),
     tool: z.string().min(1).max(256),
     control: z.string().min(1).max(256),
@@ -24,7 +24,7 @@ export const PredicateSchema = z
 export function makePredicate({ tool, control, repetitions = 3 }) {
   return PredicateSchema.parse({
     version: 1,
-    kind: 'tool_presence_divergence',
+    kind: 'tool_noncall_divergence',
     stage: 'tools_list',
     tool,
     control,
@@ -47,6 +47,7 @@ export const predicateHash = (p) => digest(PredicateSchema.parse(p));
 export function evaluatePair(predicate, ref, tgt) {
   if (!ref || ref.status !== 'observed') return { verdict: 'UNRESOLVED', reason: `reference ${ref?.status ?? 'missing'}` };
   if (!tgt || tgt.status !== 'observed') return { verdict: 'UNRESOLVED', reason: `target ${tgt?.status ?? 'missing'}${tgt?.reason ? `: ${tgt.reason}` : ''}` };
+  if(ref.protocolVersion && tgt.protocolVersion && ref.protocolVersion !== tgt.protocolVersion) return {verdict:'UNRESOLVED',reason:`Protocol revisions differ: reference ${ref.protocolVersion}, target ${tgt.protocolVersion}; equivalence is not established`};
   if (!tgt.listRequested) return { verdict: 'UNRESOLVED', reason: 'target never requested tools/list (missing observation)' };
   if (!ref.exposed || !ref.called) {
     return { verdict: 'DIFFERENT_OR_PASS', reason: `reference did not ${ref.exposed ? 'call' : 'expose'} ${predicate.tool}` };

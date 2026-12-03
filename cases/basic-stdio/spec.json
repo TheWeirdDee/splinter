@@ -1,0 +1,28 @@
+{
+  "serverName": "splinter-basic-stdio",
+  "referenceEra": "modern",
+  "tools": [
+    {
+      "name": "control_echo",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "target_probe",
+      "description": "A harmless compatibility probe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "unrelated_probe",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { boundedJson } from './lib/privacy.mjs';
 import { z } from 'zod';
 import { digest } from './lib/canonical.mjs';
 import { makePredicate, predicateHash } from './lib/predicate.mjs';
@@ -11,9 +12,9 @@ import { enumerateUnits } from './lib/units.mjs';
 export const CASES_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'cases');
 const ID = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
-const ToolSchema = z.object({ name: z.string().min(1).max(256) }).passthrough();
+const ToolSchema = z.object({ name: z.string().min(1).max(256), inputSchema: z.object({type:z.literal('object')}).passthrough() }).passthrough();
 export const SpecSchema = z
-  .object({ serverName: z.string().max(100).optional(), serverVersion: z.string().max(50).optional(), tools: z.array(ToolSchema).min(2).max(200) })
+  .object({ serverName: z.string().max(100).optional(), serverVersion: z.string().max(50).optional(), referenceEra:z.enum(['legacy','modern']).optional(), source: z.object({command:z.string().min(1).optional(),args:z.array(z.string().max(4096)).max(64).optional(),cwd:z.string().max(4096).optional(),url:z.url().optional(),envRefs:z.record(z.string(),z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/)).optional(),safeCalls:z.array(z.string()).max(2)}).strict().optional(), callArguments:z.record(z.string(),z.record(z.string(),z.unknown())).optional(), structuredResults:z.record(z.string(),z.record(z.string(),z.unknown())).optional(), tools: z.array(ToolSchema).min(2).max(200) })
   .strict();
 
 export const CaseSchema = z
@@ -24,7 +25,7 @@ export const CaseSchema = z
     summary: z.string().min(1).max(600),
     provenance: z
       .object({
-        kind: z.enum(['observed_current', 'observed_historical', 'controlled_fault']),
+        kind: z.enum(['observed_current', 'observed_historical', 'controlled_fault', 'controlled_compatibility', 'user_supplied']),
         observedAt: z.string().max(40).nullable(),
         notes: z.string().max(1200),
       })
@@ -47,8 +48,10 @@ export const CaseSchema = z
 
 /** Load and validate one case directory. Throws on anything malformed. */
 export function loadCase(dir) {
-  const def = CaseSchema.parse(JSON.parse(readFileSync(join(dir, 'case.json'), 'utf8')));
-  const spec = SpecSchema.parse(JSON.parse(readFileSync(join(dir, def.specFile), 'utf8')));
+  const def = CaseSchema.parse(boundedJson(readFileSync(join(dir, 'case.json'), 'utf8'),16384));
+  const spec = SpecSchema.parse(boundedJson(readFileSync(join(dir, def.specFile), 'utf8'),262144));
+  if (def.hosted && spec.source) throw new Error('Public cases cannot connect to an upstream server');
+  if (spec.source && (!!spec.source.command === !!spec.source.url)) throw new Error('Select one upstream transport');
   const names = spec.tools.map((t) => t.name);
   if (new Set(names).size !== names.length) throw new Error(`case ${def.id}: duplicate tool names`);
   if (!names.includes(def.target) || !names.includes(def.control)) throw new Error(`case ${def.id}: target/control missing from spec`);

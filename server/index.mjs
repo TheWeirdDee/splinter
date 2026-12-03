@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import os from 'node:os';
+import { timingSafeEqual } from 'node:crypto';
+import { redact } from '../engine/lib/privacy.mjs';
 import { RunStore, TERMINAL } from './store.mjs';
 import { listCases } from '../engine/case.mjs';
 import { runInvestigation } from '../engine/investigation.mjs';
@@ -20,24 +22,43 @@ const pexec = promisify(execFile);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(root, 'web');
 const env = process.env;
+const positive = (name, fallback, max) => {
+  const n = Number(env[name] ?? fallback);
+  if (!Number.isInteger(n) || n < 1 || n > max) throw new Error(`Invalid ${name}`);
+  return n;
+};
 export const config = {
-  port: Number(env.PORT || 8080),
-  host: env.HOST || '0.0.0.0',
+  port: positive('PORT', 8080, 65535),
+  host: env.HOST || '127.0.0.1',
+  mode: env.SPLINTER_MODE || 'local',
+  adminToken: env.SPLINTER_ADMIN_TOKEN || '',
+  maxRunMs: positive('SPLINTER_MAX_RUN_MS', 1800000, 7200000),
   dataDir: env.SPLINTER_DATA_DIR || join(root, '.data'),
   publicUrl: (env.SPLINTER_PUBLIC_URL || '').replace(/\/$/, ''),
-  maxActive: Number(env.SPLINTER_MAX_ACTIVE || 1),
-  startsPerHour: Number(env.SPLINTER_STARTS_PER_HOUR || 6),
-  retentionDays: Number(env.SPLINTER_RETENTION_DAYS || 14),
+  maxActive: positive('SPLINTER_MAX_ACTIVE', 1, 8),
+  startsPerHour: positive('SPLINTER_STARTS_PER_HOUR', 6, 1000),
+  retentionDays: positive('SPLINTER_RETENTION_DAYS', 14, 365),
   trustProxy: env.SPLINTER_TRUST_PROXY === '1',
   kiroBin: env.SPLINTER_KIRO_BIN || 'kiro-cli',
   kiroModel: env.SPLINTER_KIRO_MODEL || undefined,
 };
 
+if (!['local', 'public'].includes(config.mode)) throw new Error('SPLINTER_MODE must be local or public');
+if(config.publicUrl && (!/^https?:\/\//.test(config.publicUrl) || new URL(config.publicUrl).origin!==config.publicUrl)) throw new Error('SPLINTER_PUBLIC_URL must be an HTTP(S) origin');
+if (config.mode === 'local' && !['127.0.0.1', 'localhost', '::1'].includes(config.host) && config.adminToken.length < 24) throw new Error('Non-loopback local mode requires SPLINTER_ADMIN_TOKEN of at least 24 characters');
 const store = new RunStore(config.dataDir);
 const active = new Map(); // runId -> { cancelled: boolean }
 const starts = new Map(); // ip -> timestamps
 const idempotency = new Map(); // key -> { runId, at }
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+let retentionTimer;
+
+export async function shutdown() {
+  clearInterval(retentionTimer);
+  for (const ctl of active.values()) ctl.cancelled = true;
+  const until=Date.now()+2500;
+  while(active.size && Date.now()<until) await new Promise(r=>setTimeout(r,50));
+}
 
 // ---------- helpers ----------
 const json = (res, status, body, headers = {}) => {
@@ -62,22 +83,29 @@ const publicCase = (c) => ({
   id: c.id, version: c.version, title: c.title, summary: c.summary, provenance: c.provenance, transport: c.transport,
   target: c.target, control: c.control, tools: c.spec.tools.length, units: c.units.length, budget: c.budget, predicateHash: c.predicateHash,
 });
-const hostedCases = () => listCases().filter((c) => c.hosted);
+const hostedCases = () => listCases(env.SPLINTER_CASES_DIR).filter((c) => config.mode === 'local' || c.hosted);
 
 const publicRun = (run) => ({
   id: run.id, caseId: run.caseId, state: run.state, message: run.message ?? null, seq: run.seq, createdAt: run.createdAt,
-  finishedAt: run.finishedAt, result: run.result ?? null, artifact: run.artifact ?? null,
+  finishedAt: run.finishedAt, case: run.case ?? null, parentRunId: run.parentRunId ?? null, environment: run.environment ?? null, result: run.result ?? null, artifact: run.artifact ?? null,
 });
 
 // ---------- readiness (cached; never exposes account details) ----------
 let readyCache = { at: 0, value: null };
 async function readiness() {
-  if (Date.now() - readyCache.at < 60_000 && readyCache.value) return readyCache.value;
+  if (Date.now() - readyCache.at < 15000 && readyCache.value) return { ...readyCache.value, busy: active.size >= config.maxActive };
   const out = { kiro: { installed: false, version: null }, crew: { reachable: false }, cases: hostedCases().length, busy: active.size >= config.maxActive };
   try {
     const { stdout } = await pexec(config.kiroBin, ['--version'], { timeout: 10_000 });
     out.kiro = { installed: true, version: stdout.trim().split(/\s+/).pop() ?? null };
   } catch { /* not installed */ }
+  out.mode = config.mode; out.retentionDays = config.retentionDays;
+  out.kiro.authenticated = false; out.kiro.capable = false;
+  if (out.kiro.installed && process.platform !== 'win32') {
+    try { await pexec(config.kiroBin, ['whoami'], { timeout: 10000 }); out.kiro.authenticated = true; } catch {}
+    try { const {stdout} = await pexec(config.kiroBin, ['chat', '--help'], {timeout:10000}); out.kiro.capable = ['--no-interactive', '--output-format', '--agent', '--require-mcp-startup'].every(f => stdout.includes(f)); } catch {}
+  }
+  out.platformSupported = process.platform !== 'win32';
   out.crew = { reachable: (await crewHealth()).reachable };
   readyCache = { at: Date.now(), value: out };
   return out;
@@ -89,7 +117,9 @@ function environmentInfo(extra) {
 }
 
 async function execute(run, kase) {
-  const ctl = { cancelled: false };
+  const ctl = { cancelled: false, paused: false };
+  const deadline = Date.now() + config.maxRunMs;
+  const isCancelled = () => ctl.cancelled || Date.now() >= deadline;
   active.set(run.id, ctl);
   run.state = 'baseline';
   store.append(run, 'run.state_changed', { state: run.state });
@@ -98,13 +128,14 @@ async function execute(run, kase) {
   try {
     const result = await runInvestigation({
       kase,
-      cancelled: () => ctl.cancelled,
+      cancelled: isCancelled,
+      checkpoint: async () => { while (ctl.paused && !isCancelled()) await new Promise(r => setTimeout(r, 100)); },
       emit: (type, data) => {
         if (type === 'stage' && data.stage && run.state !== data.stage) {
           run.state = data.stage;
           store.append(run, 'run.state_changed', { state: run.state });
         }
-        store.append(run, type, data);
+        store.append(run, type, redact(data));
       },
       runners: {
         reference: runReference,
@@ -114,29 +145,29 @@ async function execute(run, kase) {
           const kiroClient = x.verification.at(-1)?.target?.clientInfo;
           const art = buildExport({
             ...x, runId: run.id, createdAt: new Date().toISOString(),
-            environment: environmentInfo({ kiroCli, kiroClient: kiroClient ? `${kiroClient.name} ${kiroClient.version}` : null, referenceSdk: x.verification.at(-1)?.reference?.clientVersion ?? null }),
+            environment: environmentInfo({ kiroModel: config.kiroModel ?? null, harness: "cli-v3", kiroCli, kiroClient: kiroClient ? `${kiroClient.name} ${kiroClient.version}` : null, referenceSdk: x.verification.at(-1)?.reference?.clientVersion ?? null }),
           });
-          const v = await verifyExport(art.zip, { repetitions: kase.budget.verifyRepetitions });
+          const v = await verifyExport(art.zip, { repetitions: kase.budget.verifyRepetitions, cancelled: isCancelled });
           if (v.status === 'verified') store.saveArtifact(run.id, art.zip);
           return { status: v.status, reason: v.reason, sha256: art.sha256, name: art.name, manifest: art.manifest };
         },
       },
     });
-    run.state = result.state;
-    run.message = result.message;
-    run.result = {
+    run.state = isCancelled() ? "cancelled" : result.state;
+    run.message = isCancelled() ? "Investigation cancelled or time budget exhausted." : result.message;
+    run.result = redact({
       probeCount: result.probeCount,
       trace: result.trace,
       reduction: result.reduction ?? null,
       reducedSpec: result.reducedSpec ?? null,
       originalSpec: kase.spec,
       baselineReasons: result.baselineReasons ?? null,
-    };
+    });
     run.artifact = result.artifact ? { status: result.artifact.status, reason: result.artifact.reason, sha256: result.artifact.sha256, name: result.artifact.name, manifest: result.artifact.manifest } : null;
   } catch (e) {
     run.state = 'failed';
     run.message = 'Splinter hit an internal error. The evidence gathered so far is kept.';
-    store.append(run, 'run.warning', { code: 'INTERNAL_ERROR', detail: String(e?.message ?? e).slice(0, 200) });
+    store.append(run, 'run.warning', { code: 'INTERNAL_ERROR', detail: 'Internal runner error; review local operator diagnostics.' });
   } finally {
     active.delete(run.id);
     run.finishedAt = new Date().toISOString();
@@ -147,6 +178,53 @@ async function execute(run, kase) {
 // ---------- API ----------
 async function api(req, res, url) {
   const p = url.pathname;
+  const origin = req.headers.origin;
+  if (origin && origin !== `http://${req.headers.host}` && origin !== `https://${req.headers.host}` && origin !== config.publicUrl) return fail(res, 403, 'ORIGIN_DENIED', 'Cross-origin access is refused.');
+  if (config.mode === 'local' && config.adminToken) {
+    const supplied = String(req.headers.authorization ?? '').replace(/^Bearer /, '');
+    const a = Buffer.from(supplied), b = Buffer.from(config.adminToken);
+    if (a.length !== b.length || !timingSafeEqual(a,b)) return fail(res, 401, 'UNAUTHORIZED', 'Local API token required.');
+  }
+  if (config.mode==='local' && !config.adminToken && !['localhost','127.0.0.1','[::1]'].includes(new URL(`http://${req.headers.host}`).hostname)) return fail(res,403,'HOST_DENIED','Local Host required.');
+  const canManage = config.mode === 'local';
+  if (p === '/api/runs' && req.method === 'GET') {
+    if (!canManage) return fail(res, 403, 'FORBIDDEN', 'History is local only.');
+    return json(res, 200, { runs: store.all().sort((a,b) => b.createdAt.localeCompare(a.createdAt)).slice(0,100).map(r => ({...publicRun(r), result:undefined, artifact:undefined})) });
+  }
+  const action = p.match(/^\/api\/runs\/([^/]+)\/(cancel|pause|resume|rerun)$/);
+  if (action && req.method === 'POST') {
+    if (!canManage) return fail(res, 403, 'FORBIDDEN', 'Run controls are local only.');
+    const prior = store.get(action[1]);
+    if (!prior) return fail(res, 404, 'NOT_FOUND', 'Investigation not found.');
+    const ctl = active.get(prior.id);
+    if (action[2] === 'rerun') {
+      if (!TERMINAL.has(prior.state)) return fail(res,409,'RUN_ACTIVE','Finish the original run first.');
+      if (active.size >= config.maxActive) return fail(res,429,'QUEUE_FULL','Runner is busy.',true);
+      const kase = hostedCases().find(c => c.id === prior.caseId);
+      if (!kase || kase.specDigest !== prior.specDigest || kase.predicateHash !== prior.predicateHash) return fail(res,409,'CASE_CHANGED','Original case changed; choose a new investigation explicitly.');
+      const ready = await readiness();
+      if (!ready.kiro.authenticated || !ready.kiro.capable) return fail(res,503,'NOT_READY','Kiro preflight did not pass.');
+      const run = store.create({caseId:kase.id,case:publicCase(kase),caseVersion:kase.version,predicateHash:kase.predicateHash,specDigest:kase.specDigest,parentRunId:prior.id,environment:environmentInfo({kiroModel:config.kiroModel??null})});
+      store.append(run,'run.created',{caseId:kase.id,tools:kase.spec.tools.length,units:kase.units.length}); execute(run,kase);
+      return json(res,202,{run:publicRun(run)});
+    }
+    if (!ctl) return fail(res,409,'RUN_FINISHED','This run is no longer active.');
+    if (action[2] === 'cancel') ctl.cancelled = true;
+    else ctl.paused = action[2] === 'pause';
+    store.append(prior, 'run.control', { action: action[2], note: 'Pause takes effect before the next paired probe.' });
+    return json(res,202,{action:action[2]});
+  }
+  const deletion = p.match(/^\/api\/runs\/([^/]+)$/);
+  if (deletion && req.method === 'DELETE') {
+    if (!canManage) return fail(res,403,'FORBIDDEN','Deletion is local only.');
+    if (active.has(deletion[1])) return fail(res,409,'RUN_ACTIVE','Cancel the run before deleting it.');
+    if (!store.delete(deletion[1])) return fail(res,404,'NOT_FOUND','Investigation not found.');
+    return json(res,200,{deleted:true});
+  }
+  const now = Date.now();
+  for (const [k,v] of idempotency) if (now-v.at > 3600000) idempotency.delete(k);
+  for (const [k,v] of starts) { const recent=v.filter(t=>now-t<3600000); if (recent.length) starts.set(k,recent); else starts.delete(k); }
+
   if (p === '/api/health' && req.method === 'GET') return json(res, 200, { ok: true, version: pkg.version });
   if (p === '/api/ready' && req.method === 'GET') return json(res, 200, await readiness());
   if (p === '/api/cases' && req.method === 'GET') return json(res, 200, { cases: hostedCases().map(publicCase) });
@@ -160,8 +238,11 @@ async function api(req, res, url) {
     }
     const kase = hostedCases().find((c) => c.id === body.caseId);
     if (!kase) return fail(res, 404, 'NOT_FOUND', 'No approved case with that ID.');
-    const key = String(req.headers['idempotency-key'] ?? '');
-    if (key && key.length <= 100 && idempotency.has(key)) {
+    const rawKey=String(req.headers['idempotency-key']??'');
+    if(rawKey.length>100)return fail(res,400,'INVALID_INPUT','Idempotency key too long.');
+    const key = rawKey ? `${clientIp(req)}:${rawKey}` : '';
+    if (idempotency.has(key) && idempotency.get(key).caseId !== kase.id) return fail(res,409,'IDEMPOTENCY_CONFLICT','This key belongs to another case.');
+    if (key && key.length <= 200 && idempotency.has(key)) {
       const prior = store.get(idempotency.get(key).runId);
       if (prior) return json(res, 200, { run: publicRun(prior), reused: true });
     }
@@ -172,9 +253,13 @@ async function api(req, res, url) {
     const ip = clientIp(req);
     const recent = (starts.get(ip) ?? []).filter((t) => Date.now() - t < 3_600_000);
     if (recent.length >= config.startsPerHour) return fail(res, 429, 'RATE_LIMITED', 'Too many investigations from this address. Try again later.', true, { 'retry-after': '600' });
+    const ready = await readiness();
+    if (!ready.platformSupported || !ready.kiro.installed || !ready.kiro.authenticated || !ready.kiro.capable) return fail(res,503,'NOT_READY','Kiro platform, authentication or harness preflight did not pass.',true);
+    if (starts.size > 10000 || idempotency.size > 10000) return fail(res,429,'RATE_LIMITED','Request capacity reached.',true);
+    if (active.size >= config.maxActive) return fail(res,429,'QUEUE_FULL','Runner became busy during preflight.',true);
     starts.set(ip, [...recent, Date.now()]);
-    const run = store.create({ caseId: kase.id, caseVersion: kase.version, predicateHash: kase.predicateHash, specDigest: kase.specDigest });
-    if (key && key.length <= 100) idempotency.set(key, { runId: run.id, at: Date.now() });
+    const run = store.create({ case: publicCase(kase), environment: environmentInfo({ kiroModel: config.kiroModel ?? null }), caseId: kase.id, caseVersion: kase.version, predicateHash: kase.predicateHash, specDigest: kase.specDigest });
+    if (key && key.length <= 200) idempotency.set(key, { runId: run.id, caseId: kase.id, at: Date.now() });
     store.append(run, 'run.created', { caseId: kase.id, predicateHash: kase.predicateHash, units: kase.units.length, tools: kase.spec.tools.length });
     execute(run, kase); // runs in the background; state is persisted as it goes
     return json(res, 202, { run: publicRun(run), reused: false });
@@ -204,7 +289,7 @@ async function api(req, res, url) {
 }
 
 function sse(req, res, run, url) {
-  const after = Number(req.headers['last-event-id'] ?? url.searchParams.get('after') ?? 0) || 0;
+  const after = Math.max(0, Number(req.headers['last-event-id'] ?? url.searchParams.get('after') ?? 0) || 0);
   res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-accel-buffering': 'no' });
   const send = (ev) => res.write(`id: ${ev.seq}\nevent: ${ev.type}\ndata: ${JSON.stringify(ev)}\n\n`);
   let last = after;
@@ -248,7 +333,12 @@ function serveStatic(req, res, url) {
   const immutable = /\/assets\//.test(url.pathname) && ext !== '.html';
   res.writeHead(status, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': ext === '.html' ? 'no-cache' : immutable ? 'public, max-age=86400' : 'public, max-age=3600', ...SECURITY });
   if (req.method === 'HEAD') return res.end();
-  res.end(readFileSync(target));
+  let content=readFileSync(target);
+  if(ext==='.html') content=Buffer.from(content.toString('utf8')
+    .replace(/<link rel="canonical" href="([^"]+)">/g,(_,path)=>config.publicUrl ? `<link rel="canonical" href="${config.publicUrl}${path}">` : '')
+    // Social previews need an absolute image URL; without a public origin the relative one is kept.
+    .replace(/<meta (property="og:image"|name="twitter:image") content="(\/[^"]+)">/g,(_,attr,path)=>`<meta ${attr} content="${config.publicUrl}${path}">`));
+  res.end(content);
 }
 
 export function createApp() {
@@ -261,9 +351,15 @@ export function createApp() {
     } catch (e) {
       if (!res.headersSent) fail(res, 500, 'INTERNAL_ERROR', 'Something went wrong. Try again.');
       else res.end();
-      console.error(JSON.stringify({ level: 'error', msg: 'request failed', path: url.pathname, err: String(e?.message ?? e).slice(0, 300) }));
+      console.error(JSON.stringify({ level: 'error', msg: 'request failed', path: url.pathname, err: 'REQUEST_FAILED' }));
     }
   });
+}
+
+export function initializeStore() {
+  store.reconcile(); store.prune(config.retentionDays * 86400000);
+  clearInterval(retentionTimer);
+  retentionTimer=setInterval(()=>store.prune(config.retentionDays*86400000),3600000);retentionTimer.unref();
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1])) {

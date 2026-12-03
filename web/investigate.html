@@ -8,10 +8,12 @@
 <meta name="robots" content="noindex">
 <meta property="og:title" content="Run an investigation · Splinter">
 <meta property="og:description" content="Real Kiro, a real Kiro Crew task, and a reproduction re-run from a clean install.">
-<meta property="og:image" content="/assets/og.png">
+
 <meta name="theme-color" content="#160D1F">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+
 <link rel="stylesheet" href="/assets/styles.css">
 <script src="/assets/site.js" defer></script>
 <script src="/assets/investigate.js" defer></script>
@@ -49,6 +51,8 @@
 
     <div id="notice" class="notice hidden" role="alert"><p id="notice-text"></p></div>
 
+    <details><summary>Local API authentication</summary><form id="token-form"><label for="api-token">Operator token (kept in memory for this page)</label><input id="api-token" type="password" autocomplete="off"><button type="submit" class="btn">Connect</button></form></details>
+    <label for="case-select">Choose a case</label><select id="case-select"></select>
     <section class="panel" aria-labelledby="case-h" id="case-panel">
       <h2 id="case-h">The case</h2>
       <dl class="kv" id="case-facts"></dl>
@@ -56,6 +60,7 @@
       <p><button id="run-btn" class="btn btn-primary" type="button" disabled>Run investigation</button></p>
     </section>
 
+    <section id="local-controls" class="hidden"><h2>Local run controls</h2><p>Pause finishes the current paired probe, then waits. Rerun preserves the original record and links the new run.</p><p><button id="pause-btn" class="btn">Pause</button> <button id="resume-btn" class="btn">Resume</button> <button id="cancel-btn" class="btn">Cancel</button> <button id="rerun-btn" class="btn">Rerun same case</button></p><h3>Saved investigations</h3><ul id="history"></ul></section>
     <div id="run-area" class="hidden">
       <section class="panel" aria-labelledby="prog-h">
         <h2 id="prog-h">Progress</h2>

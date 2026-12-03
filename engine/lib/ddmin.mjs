@@ -3,6 +3,8 @@
 // 'SAME_FAILURE' | 'DIFFERENT_OR_PASS' | 'UNRESOLVED'. Only SAME_FAILURE accepts a removal. Priority candidates
 // (for example a validated Crew proposal) are tried first, in the order given, before the systematic search.
 
+import { digest } from './canonical.mjs';
+
 /**
  * @param {object} o
  * @param {string[]} o.units                     all removable units of the original candidate (sorted)
@@ -25,6 +27,11 @@ export async function reduce({ units, validate, oracle, priority = [], maxTrials
     const next = [...new Set([...removed, ...extra])].sort();
     if (next.length === removed.length) return 'INVALID';
     const v = validate(next);
+    const current = validate(removed);
+    if(v.valid && v.spec && current.spec && digest(v.spec)===digest(current.spec)) {
+      onEvent({type:'candidate.rejected',removing:extra,reason:'removal makes no change to the current candidate',source});
+      return 'INVALID';
+    }
     if (!v.valid) {
       onEvent({ type: 'candidate.rejected', removing: extra, reason: v.reason, source });
       return 'INVALID';
@@ -34,11 +41,11 @@ export async function reduce({ units, validate, oracle, priority = [], maxTrials
     if (cancelled()) return 'CANCELLED';
     if (trials >= maxTrials) return 'BUDGET';
     trials += 1;
-    onEvent({ type: 'experiment.started', trial: trials, removing: extra, source, purpose });
+    onEvent({ type: 'experiment.started', trial: trials, removing: extra, removed: next, candidateDigest: v.spec ? digest(v.spec) : null, source, purpose });
     const verdict = await oracle(next, purpose);
     seen.set(k, verdict);
     const accepted = verdict === 'SAME_FAILURE';
-    onEvent({ type: 'experiment.completed', trial: trials, removing: extra, source, purpose, verdict, accepted });
+    onEvent({ type: 'experiment.completed', trial: trials, removing: extra, removed: next, candidateDigest: v.spec ? digest(v.spec) : null, source, purpose, verdict, accepted });
     if (accepted) removed = next;
     return verdict;
   };

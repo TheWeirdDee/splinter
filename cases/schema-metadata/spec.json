@@ -1,0 +1,33 @@
+{
+  "serverName": "splinter-schema-metadata",
+  "referenceEra": "modern",
+  "tools": [
+    {
+      "name": "control_echo",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "target_probe",
+      "description": "A harmless compatibility probe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "title": "Target probe"
+    },
+    {
+      "name": "unrelated_probe",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

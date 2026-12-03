@@ -1,0 +1,17 @@
+{
+  "id": "kiro-10830-output-oneof",
+  "version": 1,
+  "title": "Root-level oneOf in outputSchema (kirodotdev/Kiro#10830)",
+  "summary": "A tool whose outputSchema is a root-level oneOf of object branches, with no root type. Reported against Kiro IDE 1.0.309 as making Kiro reject the tool list; checked here against the installed kiro-cli.",
+  "provenance": {
+    "kind": "observed_historical",
+    "observedAt": "2026-08-13",
+    "notes": "Independently reported by a third party in https://github.com/kirodotdev/Kiro/issues/10830 (open, maintainer-acknowledged bug). Schema shape taken from the issue. Splinter reproduces the shape with its own probe server; whether the installed kiro-cli still exhibits it is decided only by recorded runs."
+  },
+  "transport": "stdio",
+  "specFile": "spec.json",
+  "target": "target_probe",
+  "control": "control_echo",
+  "budget": { "maxTrials": 12, "exploreRepetitions": 1, "verifyRepetitions": 3, "perProbeMs": 90000 },
+  "hosted": false
+}

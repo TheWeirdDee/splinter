@@ -1,0 +1,10 @@
+import { runKiro } from '../engine/kiro.mjs';
+import { runProcess } from '../engine/lib/process.mjs';
+const version = await runProcess(process.env.SPLINTER_KIRO_BIN || 'kiro-cli',['--version'],{timeoutMs:10000});
+const auth = await runProcess(process.env.SPLINTER_KIRO_BIN || 'kiro-cli',['whoami'],{timeoutMs:10000});
+console.log(JSON.stringify({version:version.stdout.trim(),authenticated:auth.code===0,platform:process.platform}));
+if (process.platform==='win32' || auth.code!==0) process.exit(2);
+const spec={tools:[{name:'control_echo',inputSchema:{type:'object',properties:{}}},{name:'target_probe',inputSchema:{type:'object',properties:{}}}]};
+const result=await runKiro({spec,target:'target_probe',control:'control_echo',timeoutMs:120000,model:process.env.SPLINTER_KIRO_MODEL,keep:true});
+console.log(JSON.stringify({status:result.status,reason:result.reason,protocolVersion:result.protocolVersion,calls:result.calls,listRequested:result.listRequested,controlCalled:result.controlCalled,targetCalled:result.targetCalled,client:result.clientInfo,eventTypes:result.eventTypes,stderr:result.stderr.slice(0,4000)}));
+process.exit(result.status==='observed'?0:2);

@@ -1,0 +1,9 @@
+.git
+.private
+.data
+data
+.env
+.env.*
+node_modules
+export-template/node_modules
+Splinter_PRD.md

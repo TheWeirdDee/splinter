@@ -1,0 +1,22 @@
+{
+  "id": "basic-stdio",
+  "version": 1,
+  "title": "Basic stdio compatibility",
+  "summary": "Controlled compatibility check against the real installed client. No client defect or baseline divergence is claimed.",
+  "provenance": {
+    "kind": "controlled_compatibility",
+    "observedAt": null,
+    "notes": "Splinter-owned laboratory input. Not an independently sourced real failure; not approved for hosted judging."
+  },
+  "transport": "stdio",
+  "specFile": "spec.json",
+  "target": "target_probe",
+  "control": "control_echo",
+  "budget": {
+    "maxTrials": 20,
+    "exploreRepetitions": 1,
+    "verifyRepetitions": 3,
+    "perProbeMs": 60000
+  },
+  "hosted": false
+}

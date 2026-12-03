@@ -14,13 +14,15 @@
   const STAGES = {
     queued: ['Queued', 'active'], baseline: ['Baseline runs', 'active'], crew: ['Kiro Crew proposal', 'active'], reducing: ['Reducing', 'active'],
     verifying: ['Verifying in fresh runs', 'active'], exporting: ['Packaging and clean-room check', 'active'],
-    completed_reproduced: ['Reproduced and verified', 'ok'], completed_no_divergence: ['No divergence reproduced', 'warn'],
+    completed_candidate: ['Candidate reproduced; package unverified', 'warn'], completed_reproduced: ['Package verified under recorded conditions', 'ok'], completed_no_divergence: ['No divergence reproduced', 'warn'],
     inconclusive: ['Inconclusive', 'warn'], cancelled: ['Cancelled', 'warn'], failed: ['Failed', 'warn'],
   };
-  const TERMINAL = new Set(['completed_reproduced', 'completed_no_divergence', 'inconclusive', 'cancelled', 'failed']);
+  const TERMINAL = new Set(['completed_candidate', 'completed_reproduced', 'completed_no_divergence', 'inconclusive', 'cancelled', 'failed']);
   const verdictClass = (v) => (v === 'SAME_FAILURE' ? 'v-same' : v === 'UNRESOLVED' ? 'v-unres' : 'v-diff');
   const verdictText = (v) => ({ SAME_FAILURE: 'Same failure', DIFFERENT_OR_PASS: 'Failure gone', UNRESOLVED: 'Unresolved' }[v] ?? v);
 
+  let cases = []; let readiness = null; let generation = 0; let apiToken = '';
+  const apiFetch = (path, options = {}) => fetch(path, {...options, headers: {...(options.headers ?? {}), ...(apiToken ? {authorization: `Bearer ${apiToken}`} : {})}});
   let kase = null;
   let runId = null;
   let lastSeq = 0;
@@ -46,13 +48,16 @@
   }
 
   async function loadCase() {
-    let cases = [];
+    cases = [];
     let ready = null;
     try {
-      const [c, r] = await Promise.all([fetch('/api/cases'), fetch('/api/ready')]);
+      const [c, r] = await Promise.all([apiFetch('/api/cases'), apiFetch('/api/ready')]);
       if (!c.ok) throw new Error();
       cases = (await c.json()).cases;
-      ready = r.ok ? await r.json() : null;
+      ready = r.ok ? await r.json() : null; readiness = ready;
+      $('hosted-note').textContent = ready?.mode === 'local' ? 'Local execution uses your Kiro account. Review the case and tool calls before starting.' : 'Public execution runs server-approved cases only.';
+      const selector = $('case-select'); selector.replaceChildren();
+      for (const c of cases) selector.append(el('option', {value:c.id,text:c.title}));
     } catch {
       $('case-title').textContent = 'The hosted runner is unavailable';
       notice('The hosted runner is unavailable right now. Local installation instructions are in the repository.');
@@ -65,9 +70,11 @@
       $('case-panel').classList.add('hidden');
       return;
     }
+    $('case-panel').classList.remove('hidden');
     document.title = `${kase.title} · Splinter`;
     $('case-title').textContent = kase.title;
     $('case-summary').textContent = kase.summary;
+    $('case-facts').replaceChildren();
     const facts = [
       ['Tool under test', kase.target], ['Control tool', kase.control], ['Tools in the case', String(kase.tools)],
       ['Removable units', String(kase.units)], ['Transport', kase.transport], ['Provenance', kase.provenance.kind.replace(/_/g, ' ')],
@@ -75,8 +82,8 @@
     ];
     for (const [k, v] of facts) $('case-facts').append(el('dt', { text: k }), el('dd', { text: v }));
     const btn = $('run-btn');
-    if (ready && !ready.kiro.installed) {
-      notice('Kiro CLI is not available on this server, so runs cannot start. Your earlier runs remain viewable.');
+    if (!ready || !ready.platformSupported || !ready.kiro.installed || !ready.kiro.authenticated || !ready.kiro.capable) {
+      btn.disabled = true; notice('Kiro preflight is incomplete: check the supported platform, CLI authentication and harness flags. Earlier runs remain viewable.');
     } else if (ready && ready.busy) {
       notice('Another investigation is running. Starting now will open it so you can watch it live.');
       btn.disabled = false;
@@ -91,7 +98,7 @@
     const key = sessionStorageGet('splinter-idem') ?? crypto.randomUUID();
     sessionStorageSet('splinter-idem', key);
     try {
-      const r = await fetch('/api/runs', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': key }, body: JSON.stringify({ caseId: kase.id }) });
+      const r = await apiFetch('/api/runs', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': key }, body: JSON.stringify({ caseId: kase.id }) });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) {
         notice(body.error?.message ?? 'Could not start the investigation. Try again.');
@@ -110,7 +117,13 @@
   }
 
   function open(id, push) {
-    runId = id;
+    generation++; source?.close(); runId = id; lastSeq = 0; seen.clear(); trialRows = 0; finishing = null;
+    $('timeline').replaceChildren(); $('trials').replaceChildren();
+    for (const key of ['diff', 'result-panel']) $(key).classList.add('hidden');
+    for (const key of ['result-out','export-out','raw-pre','before','after','ref-ver','kiro-ver']) $(key).textContent = '';
+    $('raw').classList.remove('hidden');
+    $('ref-out').textContent = 'Not observed yet.'; $('kiro-out').textContent = 'Not observed yet.';
+    $('crew-out').textContent = 'Waiting for the baseline.';
     if (push) history.pushState({}, '', `/runs/${id}`);
     $('run-area').classList.remove('hidden');
     $('run-id').textContent = id;
@@ -122,13 +135,42 @@
 
   function connect() {
     source?.close();
-    source = new EventSource(`/api/runs/${runId}/events?after=${lastSeq}`);
-    const types = ['run.created', 'run.state_changed', 'probe.completed', 'baseline.completed', 'agent.dispatched', 'agent.completed', 'experiment.completed', 'candidate.rejected', 'verification.completed', 'artifact.state_changed', 'run.completed', 'run.warning', 'run.finished'];
-    for (const t of types) source.addEventListener(t, (m) => handle(JSON.parse(m.data)));
-    source.addEventListener('end', () => { source.close(); finish(); });
-    source.onerror = () => {
-      if (source.readyState === EventSource.CLOSED) notice('Connection lost. Your investigation may still be running. Reload to reconnect.');
+    const current = generation, id = runId;
+    const ctl = new AbortController(); source = {close: () => ctl.abort()};
+    const consume = async () => {
+      let retries = 0;
+      while (!ctl.signal.aborted && current === generation) {
+        try {
+          const response = await apiFetch(`/api/runs/${id}/events?after=${lastSeq}`, {signal:ctl.signal});
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const reader = response.body.getReader(), decoder = new TextDecoder();
+          let pending = '';
+          notice(null);
+          for (;;) {
+            const {done,value} = await reader.read();
+            if (done) break;
+            if (current !== generation) { await reader.cancel(); return; }
+            pending += decoder.decode(value,{stream:true});
+            if (pending.length > 2000000) throw new Error('Oversized event');
+            let at;
+            while ((at=pending.indexOf('\n\n')) >= 0) {
+              const block=pending.slice(0,at); pending=pending.slice(at+2);
+              const type=block.split('\n').find(l=>l.startsWith('event:'))?.slice(6).trim();
+              const data=block.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('\n');
+              if (type === 'end') { ctl.abort(); await finish(); return; }
+              if (data) handle(JSON.parse(data));
+            }
+          }
+          throw new Error('Stream disconnected');
+        } catch (error) {
+          if (ctl.signal.aborted || current !== generation) return;
+          notice('Connection interrupted. Reconnecting to the last recorded event…');
+          if (++retries > 8) { notice('Could not reconnect. Reload to reopen the saved investigation.'); return; }
+          await new Promise(r=>setTimeout(r,Math.min(1000*retries,5000)));
+        }
+      }
     };
+    consume().catch(()=>notice('Could not read the event stream. Reload to reconnect.'));
   }
 
   function handle(ev) {
@@ -200,14 +242,17 @@
 
   let finishing = null;
   function finish() {
-    finishing ??= renderFinal().finally(() => { finishing = null; });
+    finishing ??= renderFinal().catch(() => notice('Could not load final results. Reload to retry.')).finally(() => { finishing = null; });
     return finishing;
   }
   async function renderFinal() {
     source?.close();
-    const r = await fetch(`/api/runs/${runId}`);
+    const expected = generation, id = runId;
+    const r = await apiFetch(`/api/runs/${id}`);
+    if (expected !== generation) return;
     if (!r.ok) return;
     const { run } = await r.json();
+    if (expected !== generation) return;
     setStatus(run.state);
     $('run-btn').textContent = 'Run again';
     $('run-btn').disabled = !kase;
@@ -227,7 +272,7 @@
       add('Bytes', `${red.before.bytes} → ${red.after.bytes}`);
       add('Trials', String(red.trials));
       add('Crew proposal', red.crew.status === 'valid' ? (red.crew.accepted ? 'kept (same failure survived)' : 'tried and rejected (failure changed)') : red.crew.reason ?? red.crew.status);
-      add('Minimality', red.oneMinimal ? '1-minimal: every single remaining removal made the failure disappear' : 'best verified reduction; 1-minimality not established');
+      add('Minimality', red.oneMinimal ? '1-minimal for eligible units; target and control are protected' : 'best verified reduction; 1-minimality not established');
       add('Probe runs', String(res.probeCount));
       out.append(facts);
     }
@@ -261,21 +306,60 @@
   function sessionStorageSet(k, v) { try { sessionStorage.setItem(k, v); } catch { /* private mode */ } }
   function sessionStorageRemove(k) { try { sessionStorage.removeItem(k); } catch { /* private mode */ } }
 
+  async function historyList() {
+    if (readiness?.mode !== 'local') return;
+    const r=await apiFetch('/api/runs'); if (!r.ok) return;
+    $('local-controls').classList.remove('hidden');
+    const {runs}=await r.json(); $('history').replaceChildren();
+    for (const run of runs) {
+      const row=el('li',{},el('a',{href:`/runs/${run.id}`,text:`${run.caseId}: ${run.state} (${run.createdAt})`}));
+      const remove=el('button',{type:'button',class:'btn btn-ghost',text:'Delete saved run'});
+      remove.addEventListener('click',async()=>{ const response=await apiFetch(`/api/runs/${run.id}`,{method:'DELETE'}); if(response.ok) row.remove(); else notice('Cancel active runs before deleting them.'); });
+      row.append(remove); $('history').append(row);
+    }
+  }
+
   async function init() {
     await loadCase();
     $('run-btn').addEventListener('click', () => start());
+    $('case-select').addEventListener('change', async (e) => {
+      kase=cases.find(c=>c.id===e.target.value); if (!kase) return;
+      $('case-title').textContent=kase.title; $('case-summary').textContent=kase.summary;
+      $('case-facts').replaceChildren(el('dt',{text:'Target'}),el('dd',{text:kase.target}),el('dt',{text:'Control'}),el('dd',{text:kase.control}));
+    });
+    $('token-form').addEventListener('submit', async e => { e.preventDefault(); apiToken=$('api-token').value; $('api-token').value=''; await loadCase(); await historyList(); });
+    for (const action of ['cancel','pause','resume','rerun']) $(action+'-btn').addEventListener('click', async () => {
+      if (!runId) return;
+      const r=await apiFetch(`/api/runs/${runId}/${action}`,{method:'POST'}); const b=await r.json();
+      if (!r.ok) { notice(b.error?.message ?? 'Control failed.'); return; }
+      if (action==='rerun') open(b.run.id,true); else notice(action==='pause'?'Pausing before the next paired probe.':`Requested ${action}.`);
+    });
+    document.addEventListener('click',async e=>{
+      const link=e.target.closest?.('a[href^="/api/runs/"]'); if(!link || !apiToken)return;
+      e.preventDefault();
+      try { const response=await apiFetch(link.getAttribute('href'));if(!response.ok)throw new Error();
+        if(link.getAttribute('href').endsWith('/issue')){ $('raw').classList.remove('hidden');$('raw-pre').textContent=await response.text();return; }
+        const url=URL.createObjectURL(await response.blob()),a=document.createElement('a');a.href=url;a.download=link.download||'splinter-repro.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      }catch{notice('Could not retrieve the verified artifact.');}
+    });
+    await historyList();
     const m = location.pathname.match(/^\/runs\/([0-9a-f-]{36})$/);
     if (m) {
-      const r = await fetch(`/api/runs/${m[1]}`);
+      const r = await apiFetch(`/api/runs/${m[1]}`);
       if (!r.ok) {
         $('case-panel').classList.add('hidden');
         $('case-title').textContent = 'Investigation not found';
-        $('case-summary').textContent = 'This run does not exist or has expired. Run records are kept for 14 days.';
+        $('case-summary').textContent = 'This run does not exist or has expired. Retention follows the server policy.';
         notice(null);
         const back = el('p', {}, el('a', { class: 'btn btn-primary', href: '/investigate', text: 'Start a new investigation' }));
         $('case-summary').after(back);
         return;
       }
+      const {run} = await r.json(); kase = run.case ?? cases.find(c=>c.id===run.caseId) ?? null;
+      $('case-title').textContent = kase?.title ?? `Investigation ${run.caseId}`;
+      $('case-summary').textContent = kase?.summary ?? 'Saved evidence from a previously published case.';
+      $('case-facts').replaceChildren();
+      if(kase) $('case-facts').append(el('dt',{text:'Target'}),el('dd',{text:kase.target}),el('dt',{text:'Control'}),el('dd',{text:kase.control}));
       open(m[1], false);
     }
   }

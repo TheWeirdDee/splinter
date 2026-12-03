@@ -31,6 +31,18 @@ export function enumerateUnits(spec, { target, control }) {
     if (props && typeof props === 'object') for (const p of Object.keys(props)) units.push(`prop:${target}:${p}`);
     for (const k of SCHEMA_KEYWORDS) if (tt.inputSchema && k in tt.inputSchema) units.push(`schema:${target}:${k}`);
   }
+  const walk = (node,path) => {
+    if (!node || typeof node!=='object' || Array.isArray(node)) return;
+    for(const [key,value] of Object.entries(node)) {
+      const pointer=path+'/'+key.replace(/~/g,'~0').replace(/\//g,'~1');
+      if(path !== '' && ['description','title','examples','default'].includes(key)) units.push(`node:${target}:${pointer}`);
+      if(key==='properties' && path !== '' && value && typeof value==='object') {
+        for(const name of Object.keys(value)) units.push(`node:${target}:${pointer}/${name.replace(/~/g,'~0').replace(/\//g,'~1')}`);
+      }
+      walk(value,pointer);
+    }
+  };
+  walk(tt?.inputSchema,'');
   return units.sort();
 }
 
@@ -65,6 +77,15 @@ export function applyRemovals(spec, removed, { target, control }) {
       if (tt.inputSchema?.properties) delete tt.inputSchema.properties[u.key];
       if (Array.isArray(tt.inputSchema?.required)) {
         tt.inputSchema.required = tt.inputSchema.required.filter((r) => r !== u.key);
+      }
+    } else if (u.kind === 'node') {
+      const segments=u.key.slice(1).split('/').map(x=>x.replace(/~1/g,'/').replace(/~0/g,'~'));
+      let parent=tt.inputSchema;
+      for(const segment of segments.slice(0,-1)) parent=parent?.[segment];
+      if(parent && typeof parent==='object') delete parent[segments.at(-1)];
+      if(segments.at(-2)==='properties') {
+        let owner=tt.inputSchema; for(const segment of segments.slice(0,-2)) owner=owner?.[segment];
+        if(Array.isArray(owner?.required)) owner.required=owner.required.filter(x=>x!==segments.at(-1));
       }
     } else if (u.kind === 'schema') {
       if (tt.inputSchema) delete tt.inputSchema[u.key];

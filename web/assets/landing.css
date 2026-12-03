@@ -243,3 +243,6 @@
 .final .ctas { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 40px; }
 
 @media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+:root[data-theme="light"] :is(.window,.thread,.client,.who-card,.table-wrap,.term) {background:var(--soot-2);}
+:root[data-theme="light"] .example-chip {background:var(--soot-3);}
+:root[data-theme="light"] .term .miss {color:var(--danger);}

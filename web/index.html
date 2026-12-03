@@ -9,12 +9,19 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Splinter: find the case inside the failure">
 <meta property="og:description" content="Compare the official MCP SDK client with Kiro, let Kiro Crew pick the first cut, and download a reproduction that was re-run from a clean install.">
+
 <meta property="og:image" content="/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Splinter: find the case inside the MCP failure">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/assets/og.png">
 <meta name="theme-color" content="#160D1F">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+
+
 <link rel="preload" href="/assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/styles.css">
@@ -67,7 +74,7 @@
         <span class="line">Find the case hiding</span>
         <span class="line">inside the <span class="hl"><span class="hl-bg" aria-hidden="true"></span><span class="hl-text">failure</span></span></span>
       </h1>
-      <p class="lede" data-intro>When an MCP tool works in one client and <b class="em">Kiro</b> never calls it, Splinter shrinks your server to the smallest case that still fails, proves it, and packs it into a reproduction a maintainer can run.</p>
+      <p class="lede" data-intro>When an MCP tool works in one client and <b class="em">Kiro</b> never calls it, Splinter tests smaller tool-definition cases against an observed non-call, checks fresh runs, and offers a package only after its own verification passes.</p>
       <div class="ctas" data-intro>
         <a class="btn btn-light magnetic" href="/investigate">Run investigation <span aria-hidden="true">→</span></a>
         <a class="btn btn-dark magnetic" href="/docs">Read the docs</a>
@@ -89,7 +96,7 @@
     <ul class="checklist hand" aria-label="What Splinter uses">
       <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>Real Kiro CLI</li>
       <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>A Kiro Crew task</li>
-      <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>Smallest failing case</li>
+      <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>Smaller tested case</li>
       <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>Clean-room re-run</li>
       <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>A ZIP that runs</li>
     </ul>
@@ -133,7 +140,7 @@
       <div class="head center">
         <p class="kicker" data-reveal>How it works</p>
         <h2 id="how-h" class="split-head">Splinter does the cutting and proves every cut.</h2>
-        <p class="sub" data-reveal>One fixed question for the whole run: does the reference client call the tool while Kiro, on the same server, calls the control tool but never this one?</p>
+        <p class="sub" data-reveal>These panels are illustrations, not recorded run evidence. The fixed question is whether the reference calls the target while Kiro calls the control but never the target.</p>
       </div>
 
       <div class="demo" data-demo="compare">
@@ -142,7 +149,7 @@
           <p class="bubble">Does Kiro ever call <code>lookup_ticket</code>?</p>
           <p class="pill-reply">Running both clients</p>
           <h3><span class="step-n">01</span> Compare two real clients</h3>
-          <p>The same stdio server starts under the official MCP TypeScript SDK client and under headless Kiro CLI, each in a fresh process. The server writes its own log of every request, so the verdict never rests on what a model says. Three paired runs must agree.</p>
+          <p>The same stdio server starts under the official MCP TypeScript SDK client and under headless Kiro CLI, each in a fresh process. The server writes its own log of tool discovery and calls, so the verdict never rests on what a model says. Three paired runs must agree.</p>
         </div>
         <div class="window">
           <div class="window-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">baseline · run 1 of 3</span><span class="example-chip">Example</span></div>
@@ -152,7 +159,7 @@
               <ol class="log">
                 <li><span>initialize</span><span class="r">ok</span></li>
                 <li><span>tools/list</span><span class="r">16 tools</span></li>
-                <li><span>tools/call <b>control_echo</b></span><span class="r ok">called</span></li>
+                <li><span>Control tool</span><span class="r">protected</span></li>
                 <li class="hl-ok"><span>tools/call <b>lookup_ticket</b></span><span class="r ok">called</span></li>
               </ol>
             </div>
@@ -212,7 +219,7 @@
               <li data-cut="3">anyof_prop</li><li data-cut="1">long_description</li><li class="keep target">lookup_ticket</li><li data-cut="3">dash_prop_names</li>
               <li data-cut="2">draft_2020_keyword</li><li data-cut="3">no_properties_key</li><li data-cut="3">required_missing_prop</li><li data-cut="2">output_schema_object</li>
             </ul>
-            <p class="reduce-status"><span class="pill pill-citron">1-minimal</span> 2 tools left, each one needed</p>
+            <p class="reduce-status"><span class="pill pill-citron">1-minimal</span> 2 protected tools; eligible removals checked</p>
           </div>
         </div>
       </div>
@@ -259,7 +266,7 @@
         <article class="who-card">
           <p class="hand who-tag">“it works everywhere else!”</p>
           <h3>MCP server authors</h3>
-          <p>You built a server and Kiro skips one of your tools. Splinter turns that hunch into a small case, with evidence from your own server's log.</p>
+          <p>You built a server and Kiro skips one of your tools. Splinter turns that hunch into a small case, with evidence from Splinter’s probe server. Local cases currently use tool-definition JSON, not arbitrary server imports.</p>
           <ul><li>Runs your stdio server unchanged</li><li>Separates auth and timeouts from the bug</li><li>Local install for private servers</li></ul>
         </article>
         <article class="who-card">
@@ -283,18 +290,18 @@
     <div class="wrap">
       <div class="head center">
         <p class="kicker" data-reveal>Why Splinter</p>
-        <h2 id="why-h" class="split-head">Evidence, not vibes.</h2>
-        <p class="sub" data-reveal>The usual ways of shrinking an interop bug each leave a gap. Splinter closes them in one run.</p>
+        <h2 id="why-h" class="split-head">Recorded observations.</h2>
+        <p class="sub" data-reveal>The usual ways of shrinking an interop bug each leave a gap. Splinter records each bounded experiment and reports unresolved results.</p>
       </div>
       <div class="table-wrap" role="region" aria-label="Comparison table" tabindex="0">
         <table class="compare-table">
-          <thead><tr><th scope="col"><span class="sr">Question</span></th><th scope="col">Trimming by hand</th><th scope="col">Asking an assistant</th><th scope="col" class="us">Splinter</th></tr></thead>
+          <thead><tr><th scope="col">Check</th><th scope="col">Mechanism</th><th scope="col">Limit</th></tr></thead>
           <tbody>
-            <tr data-row><th scope="row">Who decides what happened?</th><td>You, reading logs</td><td>The model's own account</td><td class="us">The MCP server's request log</td></tr>
-            <tr data-row><th scope="row">Sign-in, policy or timeout?</th><td>Easy to mistake for the bug</td><td>Often guessed around</td><td class="us">Reported on its own, never counted</td></tr>
-            <tr data-row><th scope="row">How small is the case?</th><td>As small as your patience</td><td>Unchecked</td><td class="us">1-minimal, tested unit by unit</td></tr>
-            <tr data-row><th scope="row">Does the handoff run?</th><td>On your machine</td><td>Untested</td><td class="us">Installed and re-run from an empty directory</td></tr>
-            <tr data-row><th scope="row">Is Kiro in the loop?</th><td>Manually</td><td>No</td><td class="us">Real Kiro CLI and a real Kiro Crew task</td></tr>
+            <tr data-row><th scope="row">What happened?</th><td>Probe-side protocol and call observations</td><td class="us">A non-call does not prove rejection</td></tr>
+            <tr data-row><th scope="row">Sign-in or timeout?</th><td>Separate unresolved outcomes</td><td class="us">Account availability still required</td></tr>
+            <tr data-row><th scope="row">How small?</th><td>Bounded reduction and eligible neighbour tests</td><td class="us">1-minimal only if every required check passes</td></tr>
+            <tr data-row><th scope="row">Does the package run?</th><td>Clean install and fresh paired execution</td><td class="us">Declared dependencies and compatible account required</td></tr>
+            <tr data-row><th scope="row">Crew contribution?</th><td>Gateway task ID and validated proposal</td><td class="us">Failures disclosed; advice is not observation</td></tr>
           </tbody>
         </table>
       </div>
@@ -346,7 +353,7 @@
       </details>
       <details data-faq>
         <summary>Can I point the hosted app at my own server?</summary>
-        <p>No. The hosted app runs one approved case and accepts nothing but its ID, so nothing you type is executed. To investigate your own server, run Splinter locally; the <a href="/docs#run-locally">docs</a> walk through it.</p>
+        <p>No. The hosted app runs one approved case and accepts nothing but its ID, so nothing you type is executed. To investigate an owned integration, review and import a local case; use the reviewed local import command in the repository README. Both clients currently observe a stdio bridge to the original integration. Run Splinter locally; the <a href="/docs#run-locally">docs</a> walk through it.</p>
       </details>
       <details data-faq>
         <summary>What does Kiro Crew do here?</summary>

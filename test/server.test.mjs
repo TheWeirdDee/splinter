@@ -9,7 +9,7 @@ const dataDir = mkdtempSync(join(tmpdir(), 'splinter-srv-'));
 process.env.SPLINTER_DATA_DIR = dataDir;
 process.env.SPLINTER_KIRO_BIN = '/nonexistent/kiro-cli';
 process.env.SPLINTER_CREW_URL = 'http://127.0.0.1:9';
-const { createApp } = await import('../server/index.mjs');
+const { createApp, config } = await import('../server/index.mjs');
 let server;
 let base;
 before(async () => {
@@ -73,4 +73,31 @@ test('static pages carry security headers; traversal and unknown paths get the 4
 test('non-GET methods on pages are refused', async () => {
   const r = await fetch(`${base}/`, { method: 'DELETE' });
   assert.equal(r.status, 405);
+});
+
+test('local cases are selectable but missing runtime prevents starts',async()=>{
+  const r=await fetch(`${base}/api/cases`);const body=await r.json();assert.ok(body.cases.length>=3);
+  const start=await post(JSON.stringify({caseId:body.cases[0].id}));assert.equal(start.status,503);assert.equal((await start.json()).error.code,'NOT_READY');
+});
+
+test('cross-origin mutations are refused',async()=>{
+  const r=await post('{"caseId":"basic-stdio"}',{'content-type':'application/json',origin:'https://untrusted.example'});assert.equal(r.status,403);
+});
+
+test('public mode refuses local history and controls',async()=>{
+  config.mode='public';
+  try{
+    assert.equal((await fetch(`${base}/api/runs`)).status,403);
+    assert.equal((await fetch(`${base}/api/runs/00000000-0000-4000-8000-000000000000/cancel`,{method:'POST'})).status,403);
+    assert.equal((await fetch(`${base}/api/cases`)).status,200);
+    assert.equal((await (await fetch(`${base}/api/cases`)).json()).cases.length,0);
+  }finally{config.mode='local';}
+});
+
+test('operator token protects local history',async()=>{
+  config.adminToken='test-operator-token-long-enough';
+  try{
+    assert.equal((await fetch(`${base}/api/runs`)).status,401);
+    const r=await fetch(`${base}/api/runs`,{headers:{authorization:`Bearer ${config.adminToken}`}});assert.equal(r.status,200);
+  }finally{config.adminToken='';}
 });

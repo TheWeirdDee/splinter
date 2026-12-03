@@ -10,5 +10,9 @@ Splinter_PRD.md
 # Dependencies, runtime data, local artifacts
 node_modules/
 .data/
+data/
 *.zip
 *.log
+
+# Kiro agent-upgrade backups
+*.json.bak

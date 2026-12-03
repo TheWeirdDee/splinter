@@ -2,6 +2,11 @@
 (() => {
   const doc = document.documentElement;
   doc.classList.add('js');
+  const theme = document.createElement('button'); theme.type='button'; theme.className='btn btn-ghost'; theme.textContent='Switch theme';
+  let saved; try { saved=localStorage.getItem('splinter-theme'); } catch {}
+  doc.dataset.theme=saved ?? (matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+  theme.addEventListener('click',()=>{doc.dataset.theme=doc.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('splinter-theme',doc.dataset.theme);}catch{}});
+  document.querySelector('footer')?.append(theme);
   const header = document.querySelector('.site-header');
   const onScroll = () => header?.classList.toggle('scrolled', window.scrollY > 8);
   onScroll();

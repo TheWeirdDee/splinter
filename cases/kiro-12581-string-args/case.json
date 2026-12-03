@@ -1,0 +1,22 @@
+{
+  "id": "kiro-12581-string-args",
+  "version": 1,
+  "title": "Long string argument sent as JSON string (kirodotdev/Kiro#12581)",
+  "summary": "A run_script-style tool with a long code argument. Reported against kiro-cli 3.5.0 v3: some models emit arguments as a JSON string, Kiro rejects tool_call before the MCP server sees it, so the tool is never called. Model-dependent: run with SPLINTER_KIRO_MODEL=qwen3-coder-next.",
+  "provenance": {
+    "kind": "observed_historical",
+    "observedAt": "2026-11-25",
+    "notes": "Independently reported by a third party in https://github.com/kirodotdev/Kiro/issues/12581 (open). Tool shape and argument length follow the issue (qwen3-coder-next, minimax-m2.1). Whether the installed kiro-cli still exhibits it is decided only by recorded runs."
+  },
+  "transport": "stdio",
+  "specFile": "spec.json",
+  "target": "target_probe",
+  "control": "control_echo",
+  "budget": {
+    "maxTrials": 12,
+    "exploreRepetitions": 1,
+    "verifyRepetitions": 3,
+    "perProbeMs": 180000
+  },
+  "hosted": false
+}

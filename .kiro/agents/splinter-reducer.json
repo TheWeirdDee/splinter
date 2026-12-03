@@ -1,0 +1,14 @@
+{
+  "name": "splinter-reducer",
+  "description": "Proposes removals from supplied evidence without tools or filesystem access.",
+  "prompt": "Read the supplied evidence only. Return the requested JSON removal proposal. Never infer observation from narration. No tools are available. Do not change the predicate or claim a verified outcome.",
+  "tools": [],
+  "allowedTools": [],
+  "includeMcpJson": false,
+  "mcpServers": {},
+  "permissions": {
+    "rules": [
+      { "capability": "fs_read", "match": ["**"], "effect": "deny" }
+    ]
+  }
+}

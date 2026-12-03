@@ -1,0 +1,16 @@
+{
+  "name": "splinter",
+  "version": "0.1.0",
+  "displayName": "Splinter",
+  "description": "Compare MCP tool calls, reduce reproducible non-call cases, and verify dependency-bound exports.",
+  "license": "MIT",
+  "minKiroCrewVersion": "0.14.0",
+  "agents": [".kiro/agents/splinter-reducer.json"],
+  "ui": {"entry": "ui/index.mjs", "pages": [{"route": "/apps/splinter", "label": "Splinter", "icon": "Scissors"}]},
+  "backend": {"entryPoint": "server/native.mjs", "type": "node", "port": "auto", "healthCheck": "/api/health", "routes": "/api/apps/splinter"},
+  "permissions": {"api": ["/apps/splinter/api/"], "events": [], "mcpTools": [], "storage": true, "network": false},
+  "agentReadOnlyDirs": ["runs"],
+  "dependencies": {"commands": ["node", "npm", "kiro-cli"]},
+  "setup": {"onInstall": "npm ci --omit=dev --ignore-scripts --no-audit --no-fund", "onUpdate": "npm ci --omit=dev --ignore-scripts --no-audit --no-fund"},
+  "platform": {"os": ["linux", "macos"], "installMode": "server"}
+}

@@ -177,6 +177,32 @@ test('kiro: account suspension, startup failure, timeout and other errors are cl
   assert.equal(classifyKiro({ ...base, exitCode: 2, events: [] }).status, 'error');
 });
 
+test('kiro: modern stateless requests are attributed from per-request clientInfo', () => {
+  const meta = (name) => ({ _meta: { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.modelcontextprotocol/clientInfo': { name, version: '3.8.1' } } });
+  const obs = [
+    { pid: 4, direction: 'in', method: 'server/discover', payload: { method: 'server/discover', params: meta('kiro') } },
+    { pid: 5, direction: 'in', method: 'tools/list', payload: { method: 'tools/list', params: meta('kiro') } },
+    { pid: 5, method: 'tools/list' },
+    { pid: 5, direction: 'in', method: 'tools/call', payload: { method: 'tools/call', params: { ...meta('kiro'), name: 'C' } } },
+    { pid: 5, method: 'tools/call', tool: 'C' },
+    { pid: 6, direction: 'in', method: 'tools/call', payload: { method: 'tools/call', params: { ...meta('other'), name: 'T' } } },
+    { pid: 6, method: 'tools/call', tool: 'T' }, // another client's process: ignored
+  ];
+  const r = classifyKiro({ exitCode: 0, timedOut: false, events: [], obs, control: 'C', target: 'T' });
+  assert.equal(r.status, 'observed');
+  assert.equal(r.listRequested, true);
+  assert.equal(r.controlCalled, true);
+  assert.equal(r.targetCalled, false);
+  assert.equal(r.clientInfo.name, 'kiro');
+});
+
+test('kiro: a clean finish with no Kiro-attributed probe traffic is unresolved, not a non-call', () => {
+  const obs = [{ pid: 1, method: 'process/start', tools: 2 }, { pid: 1, method: 'tools/list' }];
+  const r = classifyKiro({ exitCode: 0, timedOut: false, events: [], obs, control: 'C', target: 'T' });
+  assert.equal(r.status, 'unattributed');
+  assert.equal(r.targetCalled, false);
+});
+
 test('kiro: argv is an array with scoped trust and no trust-all', () => {
   const a = kiroArgs({ prompt: probePrompt({ control: 'C', target: 'we"ird name' }) });
   assert.ok(!a.includes('--trust-all-tools') && !a.includes('-a'));
@@ -209,4 +235,16 @@ test('export scan: personal data, private paths and configured secrets block exp
   assert.equal(scanFiles([f('a.md', 'C:\\Users\\Bob\\x')], {})[0].rule, 'home-path');
   assert.equal(scanFiles([f('a.md', 'key=AKIAABCDEFGHIJKLMNOP')], {})[0].rule, 'aws-access-key');
   assert.equal(scanFiles([f('a.md', 'value s3cr3t-v4lue-123')], { KIRO_API_KEY: 's3cr3t-v4lue-123' })[0].rule, 'configured-secret');
+});
+
+test('crew reducer agent stays tool-free with file reads explicitly denied', async () => {
+  const { readFileSync } = await import('node:fs');
+  const a = JSON.parse(readFileSync(new URL('../.kiro/agents/splinter-reducer.json', import.meta.url), 'utf8'));
+  assert.deepEqual(a.tools, []);
+  assert.deepEqual(a.allowedTools, []);
+  assert.deepEqual(a.mcpServers, {});
+  assert.equal(a.includeMcpJson, false);
+  // Kiro's V3 upgrader adds `fs_read ./** allow` to agents without permissions; an explicit deny keeps it unchanged.
+  assert.equal(a.kiroUpgrade, undefined);
+  assert.ok(a.permissions.rules.length > 0 && a.permissions.rules.every((r) => r.effect === 'deny'));
 });

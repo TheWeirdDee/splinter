@@ -1,0 +1,47 @@
+{
+  "serverName": "splinter-kiro-12581",
+  "referenceEra": "modern",
+  "callArguments": {
+    "target_probe": {
+      "code": "import asyncio\nimport json\n\nasync def fetch(i):\n    await asyncio.sleep(0)\n    return {\"index\": i, \"square\": i * i}\n\nasync def main():\n    results = await asyncio.gather(*(fetch(i) for i in range(20)))\n    summary = {\"count\": len(results), \"total\": sum(r[\"square\"] for r in results)}\n    print(json.dumps(summary, indent=2))\n    for r in results:\n        if r[\"square\"] % 3 == 0:\n            print(f\"divisible by three: {r['index']} -> {r['square']}\")\n\nif __name__ == \"__main__\":\n    asyncio.run(main())\n\n# note 1: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 2: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 3: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 4: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 5: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 6: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 7: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 8: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 9: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 10: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 11: harmless compatibility probe payload line, kept to reach the reported argument length\n# note 12: harmless compatibility probe payload line, kept to reach the reported argument length\n"
+    }
+  },
+  "tools": [
+    {
+      "name": "control_echo",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "target_probe",
+      "title": "Run script",
+      "description": "Runs a Python script in a sandbox and returns its output. (Splinter probe: nothing is executed.)",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Python source code to run"
+          },
+          "timeout_seconds": {
+            "type": "number",
+            "description": "Optional time limit"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      }
+    },
+    {
+      "name": "unrelated_probe",
+      "description": "Unrelated tool.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

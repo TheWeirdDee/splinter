@@ -57,6 +57,35 @@ test('reference client (real MCP SDK) lists and calls the target', async () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('modern reference uses official stateless negotiation without requiring initialize',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'splinter-modern-'));
+  try{
+    const p=join(dir,'spec.json'),obs=join(dir,'obs.jsonl');writeFileSync(p,JSON.stringify({...spec,referenceEra:'modern'}));
+    const r=await runReference({specPath:p,target:'target_tool',obsPath:obs,timeoutMs:60000});
+    assert.equal(r.status,'observed',r.error);assert.equal(r.exposed,true);assert.equal(r.called,true);assert.equal(r.sdkEra,'modern');
+    assert.ok(r.observations.some(o=>o.method==='server/discover'));
+    assert.equal(r.protocolVersion,'2026-07-28');
+  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('a tool with an outputSchema is callable only when the spec supplies a structured result', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'splinter-structured-'));
+  try {
+    const outputSchema = { oneOf: [{ type: 'object', properties: { status: { const: 'ok' } }, required: ['status'] }, { type: 'object', properties: { status: { const: 'error' } }, required: ['status'] }] };
+    const tools = spec.tools.map((t) => (t.name === 'target_tool' ? { ...t, outputSchema } : t));
+    const p = join(dir, 'spec.json');
+    writeFileSync(p, JSON.stringify({ ...spec, referenceEra: 'modern', tools }));
+    const bare = await runReference({ specPath: p, target: 'target_tool', timeoutMs: 60000 });
+    assert.equal(bare.called, false);
+    assert.match(bare.error ?? '', /structured content/);
+    writeFileSync(p, JSON.stringify({ ...spec, referenceEra: 'modern', tools, structuredResults: { target_tool: { status: 'ok' } } }));
+    const ok = await runReference({ specPath: p, target: 'target_tool', timeoutMs: 60000 });
+    assert.equal(ok.status, 'observed', ok.error);
+    assert.equal(ok.called, true);
+    assert.equal(ok.callResult, '{"status":"ok"}');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('kiro adapter attributes calls from the server log (fixture target)', { skip: !posix }, async () => {
   chmodSync(FAKE, 0o755);
   const r = await runKiro({ spec, target: 'target_tool', control: 'control_echo', kiroBin: FAKE });
@@ -92,7 +121,7 @@ test('full investigation + clean-room export (fixture target)', { skip: !posix, 
   assert.deepEqual(result.reducedSpec.tools.map((t) => t.name), ['control_echo', 'target_tool']);
   assert.ok(result.reduction.retained.includes('prop:target_tool:keep'));
   assert.ok(!result.reduction.retained.includes('prop:target_tool:extra'));
-  assert.equal(result.reduction.oneMinimal, true);
+  assert.equal(result.reduction.oneMinimal, true, JSON.stringify({stoppedBy:result.reduction.stoppedBy,neighbours:result.reduction.neighbours,trace:result.trace.filter(t=>t.verdict==='UNRESOLVED')}));
   assert.equal(result.artifact.status, 'verified', result.artifact.reason);
   const names = readZip(result.artifact.zip).map((e) => e.name);
   for (const f of ['README.md', 'manifest.json', 'reproduce.mjs', 'spec.json', 'predicate.json', 'SHA256SUMS', 'engine/kiro.mjs', 'package-lock.json']) assert.ok(names.includes(f), f);

@@ -22,6 +22,7 @@ const json = args.includes('--json');
 const repIdx = args.indexOf('--repetitions');
 const predicate = PredicateSchema.parse(JSON.parse(readFileSync(join(here, 'predicate.json'), 'utf8')));
 const reps = repIdx >= 0 ? Math.max(1, Math.min(10, Number(args[repIdx + 1]) || 1)) : predicate.repetitions;
+const environment = JSON.parse(readFileSync(join(here, 'environment.json'), 'utf8'));
 const specPath = join(here, 'spec.json');
 const spec = JSON.parse(readFileSync(specPath, 'utf8'));
 const log = (s) => { if (!json) console.log(s); };
@@ -35,7 +36,7 @@ log(`Splinter reproduction: ${predicate.tool} (control: ${predicate.control}), $
 const results = [];
 for (let i = 1; i <= reps; i += 1) {
   const ref = await runReference({ specPath, target: predicate.tool });
-  const tgt = await runKiro({ spec, target: predicate.tool, control: predicate.control });
+  const tgt = await runKiro({ spec, target: predicate.tool, control: predicate.control, model: environment.kiroModel ?? undefined });
   const e = evaluatePair(predicate, ref, tgt);
   results.push({ rep: i, verdict: e.verdict, reason: e.reason, reference: { status: ref.status, exposed: ref.exposed, called: ref.called, sdk: ref.clientVersion }, target: { status: tgt.status, reason: tgt.reason, listRequested: tgt.listRequested, controlCalled: tgt.controlCalled, targetCalled: tgt.targetCalled, client: tgt.clientInfo } });
   log(`  #${i} reference: ${ref.exposed ? 'listed' : 'not listed'}, ${ref.called ? 'called' : 'not called'} | Kiro: ${tgt.status}${tgt.status === 'observed' ? `, control ${tgt.controlCalled ? 'called' : 'not called'}, target ${tgt.targetCalled ? 'called' : 'not called'}` : ` (${tgt.reason})`} -> ${e.verdict}`);

@@ -1,0 +1,42 @@
+{
+  "serverName": "splinter-nested-schema",
+  "referenceEra": "modern",
+  "tools": [
+    {
+      "name": "control_echo",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "target_probe",
+      "description": "A harmless compatibility probe.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "options": {
+            "type": "object",
+            "description": "Optional nested input",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "An optional label"
+              },
+              "extra": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "unrelated_probe",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

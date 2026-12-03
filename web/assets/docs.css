@@ -50,7 +50,7 @@
 .callout .callout-title { font-weight: 600; color: var(--paper); margin-bottom: 6px; }
 
 /* ---------- code blocks ---------- */
-.codeblock { margin: 20px 0 24px; border-radius: 12px; background: #0f0816; border: 1px solid var(--hair, rgba(242, 234, 251, .07)); overflow: hidden; }
+.codeblock { margin: 20px 0 24px; border-radius: 12px; background: var(--soot-0); border: 1px solid var(--hair, rgba(242, 234, 251, .07)); overflow: hidden; }
 .codeblock-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--hair, rgba(242, 234, 251, .07)); font: 500 12px/1 var(--mono); color: var(--paper-mute); min-height: 40px; }
 .codeblock pre { margin: 0; padding: 16px 18px; overflow-x: auto; font: 400 13.5px/1.7 var(--mono); color: var(--paper); tab-size: 2; }
 .codeblock pre:focus-visible { outline-offset: -3px; }

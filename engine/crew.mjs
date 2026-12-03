@@ -1,5 +1,5 @@
 // Kiro Crew adapter: one real Crew sub-agent task proposes which units to remove first.
-// The Crew agent receives only sanitised evidence and the allowed unit vocabulary; it cannot run anything. Its output is
+// The Crew agent receives only sanitised evidence and the allowed unit vocabulary; tool permissions must be enforced by the configured Crew agent. Its output is
 // parsed and validated deterministically; an invalid proposal is rejected with a typed reason and the engine continues
 // with its own systematic search (recorded as "no Crew contribution accepted").
 //
@@ -8,6 +8,7 @@
 //   GET  /api/spawn/{id}?wait_secs=8  -> { id, done, outcome, result, error, credits?, elapsed? }
 // Authentication: loopback + X-Internal-Secret (KIROCREW_INTERNAL_SECRET, from the gateway host; never sent to a browser).
 import { z } from 'zod';
+import { boundedJson } from './lib/privacy.mjs';
 
 export const ProposalSchema = z
   .object({
@@ -34,7 +35,7 @@ export function proposalTask({ predicate, units, evidence }) {
 
 /** Extract and validate the proposal from free text. Pure; tested directly. */
 export function parseProposal(text, allowedUnits) {
-  if (typeof text !== 'string' || !text.trim()) return { ok: false, code: 'EMPTY_OUTPUT' };
+  if (typeof text !== 'string' || text.length > 32768 || !text.trim()) return { ok: false, code: 'EMPTY_OUTPUT' };
   const candidates = [];
   const fenced = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]);
   candidates.push(...fenced);
@@ -43,7 +44,7 @@ export function parseProposal(text, allowedUnits) {
   if (first !== -1 && last > first) candidates.push(text.slice(first, last + 1));
   let parsed = null;
   for (const c of candidates) {
-    try { parsed = JSON.parse(c); break; } catch { /* try next */ }
+    try { parsed = boundedJson(c, 32768); break; } catch { /* try next */ }
   }
   if (!parsed) return { ok: false, code: 'AGENT_OUTPUT_INVALID', detail: 'no JSON object found' };
   const r = ProposalSchema.safeParse(parsed);
@@ -60,8 +61,8 @@ export function crewConfig(env = process.env) {
   return {
     url: (env.SPLINTER_CREW_URL || 'http://127.0.0.1:5476').replace(/\/$/, ''),
     secret: env.KIROCREW_INTERNAL_SECRET || '',
-    agent: env.SPLINTER_CREW_AGENT || '',
-    timeoutMs: Number(env.SPLINTER_CREW_TIMEOUT_MS || 300_000),
+    agent: env.SPLINTER_CREW_AGENT || 'splinter-reducer',
+    timeoutMs: Math.max(1000,Math.min(300000,Number(env.SPLINTER_CREW_TIMEOUT_MS)||300000)),
   };
 }
 
@@ -72,7 +73,10 @@ async function call(cfg, method, path, body) {
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(20_000),
   });
-  const json = await res.json().catch(() => ({}));
+  const reader = res.body?.getReader();
+  let text = '';
+  if (reader) { for (;;) { const {done, value} = await reader.read(); if (done) break; text += new TextDecoder().decode(value); if (text.length > 262144) { await reader.cancel(); throw new Error('Crew response exceeds limit'); } } }
+  const json = boundedJson(text || '{}');
   return { status: res.status, json };
 }
 
@@ -92,15 +96,25 @@ export async function crewHealth(cfg = crewConfig()) {
  */
 export async function dispatchCrewTask({ task, label = 'splinter-reduction', cfg = crewConfig(), cancelled = () => false }) {
   const body = { task, label, max_turns: 4, include_memory: false, include_lessons: false, include_project: false, ...(cfg.agent ? { agent: cfg.agent } : {}) };
+  if (cancelled()) return {ok:false,taskId:null,outcome:'cancelled',result:'',error:'cancelled before dispatch'};
   const created = await call(cfg, 'POST', '/api/spawn', body);
   if (created.status >= 400 || created.json.error || !created.json.id) {
     return { ok: false, taskId: null, outcome: null, result: '', credits: null, elapsed: null, error: String(created.json.error ?? `HTTP ${created.status}`).slice(0, 300) };
   }
   const taskId = String(created.json.id);
+  const revoke = async () => {
+    try {
+      const r=await call(cfg,'DELETE',`/api/spawn/${encodeURIComponent(taskId)}`);
+      return r.status<400;
+    } catch { return false; }
+  };
   const deadline = Date.now() + cfg.timeoutMs;
   while (Date.now() < deadline) {
-    if (cancelled()) return { ok: false, taskId, outcome: 'cancelled', result: '', credits: null, elapsed: null, error: 'cancelled by Splinter' };
-    const s = await call(cfg, 'GET', `/api/spawn/${encodeURIComponent(taskId)}?wait_secs=8`);
+    if (cancelled()) { const revoked=await revoke(); return { ok: false, taskId, outcome: 'cancelled', result: '', credits: null, elapsed: null, error: revoked ? 'cancelled by Splinter' : 'cancel requested; gateway revocation unconfirmed', revoked }; }
+    let s;
+    // One slow or dropped poll (a busy gateway) is not the task's outcome: back off and poll again until the deadline.
+    try { s = await call(cfg, 'GET', `/api/spawn/${encodeURIComponent(taskId)}?wait_secs=8`); }
+    catch { await new Promise((r) => setTimeout(r, Math.min(2000, Math.max(0, deadline - Date.now())))); continue; }
     if (s.json.done) {
       return {
         ok: !s.json.error, taskId, outcome: s.json.outcome ?? null, result: String(s.json.result ?? ''),
@@ -110,5 +124,6 @@ export async function dispatchCrewTask({ task, label = 'splinter-reduction', cfg
       };
     }
   }
-  return { ok: false, taskId, outcome: 'timeout', result: '', credits: null, elapsed: null, error: 'Crew task did not finish in time' };
+  const revoked=await revoke();
+  return { ok: false, taskId, outcome: 'timeout', result: '', credits: null, elapsed: null, error: revoked ? 'Crew task timed out and was revoked' : 'Crew task timed out; gateway revocation unconfirmed', revoked };
 }
