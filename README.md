@@ -56,7 +56,7 @@ Running against real Kiro surfaced problems that fixture tests could not:
 
 ### On the live site
 
-The [public site](https://splinter-production-79c2f415.up.railway.app/evidence) shows the recorded evidence above. **Hosted runs are paused:** running a case needs a signed-in Kiro CLI, and the public server has no Kiro account. Set `KIRO_API_KEY` (a paid Kiro plan) on the host to enable them.
+The [public site](https://splinter-production-79c2f415.up.railway.app/evidence) shows the recorded evidence above. **Live runs are switched off there.** Every investigation runs the real Kiro CLI, and each Kiro run is billed to a Kiro account. On your own computer that is your `kiro-cli login`. A server can't complete a browser login, so it needs a `KIRO_API_KEY`, which Kiro only issues on paid plans (Pro and above). The public deployment has no API key, so it can't start Kiro; it shows the recorded evidence instead. Adding a key as a Railway variable turns live runs on, and they spend that account's credits.
 
 ### Run it locally
 
