@@ -1,0 +1,22 @@
+{
+  "ok": true,
+  "taskId": "76edf38479732366",
+  "outcome": "completed",
+  "credits": 0.027549792039800996,
+  "elapsedMs": 103365,
+  "error": null,
+  "agent": "splinter-reducer",
+  "caseId": "kiro-10830-output-oneof",
+  "recordedAt": "2026-12-03T15:54:16.697Z",
+  "proposal": {
+    "ok": true,
+    "proposal": {
+      "remove": [
+        "tool:unrelated_probe"
+      ],
+      "rationale": "The evidence note states no divergence has been observed for this case, and 'unrelated_probe' is explicitly named as unrelated, making it the safest first removal with no plausible connection to the target_probe vs control_echo divergence under investigation.",
+      "expected": "The official MCP TypeScript SDK client still lists and calls target_probe; Kiro CLI still calls control_echo and does not call target_probe."
+    }
+  },
+  "raw": "```json\n{\"remove\": [\"tool:unrelated_probe\"], \"rationale\": \"The evidence note states no divergence has been observed for this case, and 'unrelated_probe' is explicitly named as unrelated, making it the safest first removal with no plausible connection to the target_probe vs control_echo divergence under investigation.\", \"expected\": \"The official MCP TypeScript SDK client still lists and calls target_probe; Kiro CLI still calls control_echo and does not call target_probe.\"}\n```"
+}
