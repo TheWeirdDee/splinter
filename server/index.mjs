@@ -371,7 +371,7 @@ function serveStatic(req, res, url) {
     .replace(/(href|src)="(\/assets\/[^"?]+\.(?:css|js))"/g, (_, attr, path) => `${attr}="${path}?v=${ASSET_VERSION}"`)
     .replace(/<link rel="canonical" href="([^"]+)">/g,(_,path)=>config.publicUrl ? `<link rel="canonical" href="${config.publicUrl}${path}">` : '')
     // Social previews need an absolute image URL; without a public origin the relative one is kept.
-    .replace(/<meta (property="og:image"|property="og:url"|name="twitter:image") content="(\/[^"]+)">/g,(_,attr,path)=>`<meta ${attr} content="${config.publicUrl}${path}">`));
+    .replace(/<meta (property="og:image"|property="og:url"|name="twitter:image") content="(\/[^"]*)">/g,(_,attr,path)=>`<meta ${attr} content="${config.publicUrl}${path}">`));
   res.end(content);
 }
 
