@@ -1,6 +1,7 @@
 // One real Kiro Crew dispatch through Splinter's adapter: health, spawn, wait, validate the proposal.
 // This checks the integration only. It is not a reduction result and claims nothing about any case's divergence.
 // Usage (on the gateway host): KIROCREW_INTERNAL_SECRET=$(cat ~/.kiro/crew/.local_secret) node scripts/crew-check.mjs [caseId]
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { listCases } from '../engine/case.mjs';
 import { crewConfig, crewHealth, dispatchCrewTask, proposalTask, parseProposal } from '../engine/crew.mjs';
 const cfg = crewConfig();
@@ -13,5 +14,9 @@ const task = proposalTask({ predicate: kase.predicate, units, evidence: { note: 
 const started = Date.now();
 const r = await dispatchCrewTask({ task, label: 'splinter-crew-check', cfg });
 const parsed = r.ok ? parseProposal(r.result, units) : null;
-console.log(JSON.stringify({ ok: r.ok, taskId: r.taskId, outcome: r.outcome, credits: r.credits, elapsedMs: Date.now() - started, error: r.error, proposal: parsed, raw: (r.result ?? '').slice(0, 800) }, null, 1));
+const record = { ok: r.ok, taskId: r.taskId, outcome: r.outcome, credits: r.credits, elapsedMs: Date.now() - started, error: r.error, agent: cfg.agent, caseId: kase.id, recordedAt: new Date().toISOString(), proposal: parsed, raw: (r.result ?? '').slice(0, 800) };
+console.log(JSON.stringify(record, null, 1));
+// The release gate reads this record; a failed dispatch is recorded too, and the gate rejects it.
+mkdirSync('evidence', { recursive: true });
+writeFileSync('evidence/crew-check.json', JSON.stringify(record, null, 2) + '\n');
 process.exit(r.ok && parsed?.ok ? 0 : 1);

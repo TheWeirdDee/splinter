@@ -1,0 +1,49 @@
+{
+  "caseId": "basic-stdio",
+  "runId": "dc6534a5-1202-4119-bce9-fed35f7aa030",
+  "state": "completed_no_divergence",
+  "message": "No client-specific difference reproduced in the baseline runs.",
+  "finishedAt": "2026-12-03T15:33:33.398Z",
+  "specDigest": "a3f0cac3b5aaead0bc6092264e466cd2eee22cdd666fcd4b755f33cd18e558a6",
+  "predicateHash": "8f462097fbc94d564f426113b144fcd054e974f137aaeba60462948045cb9c92",
+  "kiroCli": "kiro-cli 3.8.1",
+  "kiroClient": "kiro 0.66.145",
+  "model": "qwen3-coder-next",
+  "protocolVersion": "2026-07-28",
+  "referenceSdk": "2.4.0",
+  "provenance": "controlled_compatibility",
+  "pairs": [
+    {
+      "rep": 1,
+      "verdict": "DIFFERENT_OR_PASS",
+      "reason": "target called target_probe",
+      "referenceCalled": true,
+      "kiroCalls": [
+        "control_echo",
+        "target_probe"
+      ]
+    },
+    {
+      "rep": 2,
+      "verdict": "DIFFERENT_OR_PASS",
+      "reason": "target called target_probe",
+      "referenceCalled": true,
+      "kiroCalls": [
+        "control_echo",
+        "target_probe"
+      ]
+    },
+    {
+      "rep": 3,
+      "verdict": "DIFFERENT_OR_PASS",
+      "reason": "target called target_probe",
+      "referenceCalled": true,
+      "kiroCalls": [
+        "control_echo",
+        "target_probe"
+      ]
+    }
+  ],
+  "runSha256": "2c533a13d8f69732b9ebcdaf1be8f497ec433e72fef8a2102d41268f72e13e2c",
+  "fixture": false
+}

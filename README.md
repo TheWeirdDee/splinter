@@ -79,7 +79,7 @@ npm test                  # Windows skips POSIX integration
 npm run check             # syntax, cases, pins, secret scan
 npm audit --omit=dev
 npm run check:runtime     # real Kiro; credits may be used
-npm run check:release     # fails without real public-case proof
+npm run check:release     # needs recorded real-run evidence and a Crew proposal
 ```
 
 `node scripts/probe-case.mjs <caseId>` runs one real Kiro probe of a case (set `SPLINTER_KIRO_MODEL` to pin a model). `node scripts/crew-check.mjs [caseId]` sends one real proposal task to a running Crew gateway through Splinter's adapter and validates the reply; it checks the integration only and claims nothing about a case.
@@ -94,7 +94,7 @@ npm run check:release     # fails without real public-case proof
 
 An earlier run of `basic-stdio` ended `inconclusive` because the reference used protocol `2025-11-25` while Kiro negotiated `2026-07-28`; Splinter refuses to compare different revisions. Cases now set `"referenceEra": "modern"`, and `import-case` writes it by default (`--legacy-reference` opts out). A tool that declares an `outputSchema` needs a `structuredResults` entry in the spec, because the SDK refuses structured tools that return only text.
 
-No independently sourced failure currently reproduces, so `npm run check:release` stays blocked by design. A Crew gateway accepted a real task from the adapter, but the sub-agent did not start on a host with under 3 GB of free memory, so no Crew proposal has been observed end to end.
+Neither reported issue currently reproduces, so Splinter's claim for them is a **verified absence** in the recorded client build, not a reproduction. `node scripts/record-evidence.mjs --data <SPLINTER_DATA_DIR> --run <runId>` writes `cases/<id>/evidence.json` from a finished real investigation; it refuses fixture clients, unresolved outcomes and runs whose case changed since. `npm run check:release` requires evidence for at least 3 cases (at least 1 independently sourced) and `evidence/crew-check.json` from a real Crew proposal; `SPLINTER_RELEASE_HOSTED=1` adds the hosted-deployment proofs. Crew spawns from a headless adapter need a human approval in the Crew dashboard (or Trust enabled for the session); Splinter does not approve its own spawns.
 
 Pipeline tests use labelled `test/fixtures/fake-kiro.mjs` and mocked Crew proposals. Added regression checks cover blocked-export status, cancellation, storage recovery, model fidelity, redaction and repeat-run UI state. CI runs tests/checks/audit on Linux. Browser/screen-reader and actual gateway acceptance remain separate checks.
 

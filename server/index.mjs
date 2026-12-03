@@ -125,6 +125,9 @@ async function execute(run, kase) {
   store.append(run, 'run.state_changed', { state: run.state });
   let kiroCli = null;
   try { kiroCli = (await pexec(config.kiroBin, ['--version'], { timeout: 10_000 })).stdout.trim(); } catch { /* recorded as null */ }
+  // Every outcome, including "no divergence", records which client build was actually examined.
+  run.environment = { ...(run.environment ?? {}), harness: 'cli-v3', kiroCli };
+  store.save(run);
   try {
     const result = await runInvestigation({
       kase,
@@ -163,6 +166,9 @@ async function execute(run, kase) {
       originalSpec: kase.spec,
       baselineReasons: result.baselineReasons ?? null,
     });
+    const lastTarget = [...(result.trace ?? [])].reverse().find((t) => t.target?.clientInfo)?.target;
+    const lastReference = [...(result.trace ?? [])].reverse().find((t) => t.reference?.clientVersion)?.reference;
+    run.environment = { ...run.environment, kiroClient: lastTarget ? `${lastTarget.clientInfo.name} ${lastTarget.clientInfo.version}` : null, protocolVersion: lastTarget?.protocolVersion ?? null, referenceSdk: lastReference?.clientVersion ?? null };
     run.artifact = result.artifact ? { status: result.artifact.status, reason: result.artifact.reason, sha256: result.artifact.sha256, name: result.artifact.name, manifest: result.artifact.manifest } : null;
   } catch (e) {
     run.state = 'failed';
