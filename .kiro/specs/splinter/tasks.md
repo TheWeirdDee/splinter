@@ -36,6 +36,10 @@ See `requirements.md` for the provenance note.
   - _Requirements: 7.4_
 - [ ] 14. A hosted case whose failure reproduces in the current kiro-cli, so public visitors see reduction, Crew and
   export end to end. (`nested-schema` was tried on 4 Dec 2026: Kiro timed out in every pair, `inconclusive`.)
+  - Tool names screened on 4 Dec 2026 with single real probes on kiro-cli 3.8.1: dots, slashes, spaces, colons, `$`,
+    `@`, a leading digit, unicode, emoji, realistic names of 64–128 characters, and hex, UUID and base64 suffixes were
+    all called. Names of 100+ repeated characters (`yyyy…`) were missed in some runs, because kiro-cli loads schemas on
+    demand and the model must retype the exact ID, but called in others: flaky, so not a reproducible divergence.
   - _Requirements: 3, 4, 5, 6_
 - [ ] 15. Kiro Crew gateway on the hosted deployment (today Crew takes part only in local runs)
   - _Requirements: 3.1_
