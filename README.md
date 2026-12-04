@@ -6,6 +6,8 @@
 
 **When an MCP tool works in one client and Kiro never calls it, Splinter proves it, shrinks it, and hands you a reproduction that was re-run from a clean install.**
 
+**Try it now:** run one of three live Kiro compatibility checks on the [public site](https://splinter-production-79c2f415.up.railway.app/investigate), no sign-up. None of these cases reproduces a failure on kiro-cli 3.8.1, so they end at a verdict and produce no reduced case or ZIP. Reduction, Kiro Crew and the verified ZIP run only when a failure reproduces; Crew takes part only in local runs with a Crew gateway.
+
 [![Checks](https://github.com/TheWeirdDee/splinter/actions/workflows/ci.yml/badge.svg)](https://github.com/TheWeirdDee/splinter/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-c8f560.svg)](LICENSE)
 [![Node 22+](https://img.shields.io/badge/node-22%2B-ff8a1f.svg)](package.json)
@@ -25,7 +27,7 @@ You build an MCP server. The official MCP SDK client lists your tool and calls i
 
 1. **Compares** the official MCP TypeScript SDK client and real `kiro-cli` against the same probe server, in fresh paired runs.
 2. **Reads the truth from the server's own log.** Whether Kiro called a tool is decided by the JSON-RPC the probe server received, never by what the model says it did. A control tool proves Kiro was working; a non-call only counts when the control was called.
-3. **Asks Kiro Crew** for a first cut: a tool-free sub-agent proposes which parts of the tool list to remove, and Splinter validates the proposal before trying it.
+3. **Asks Kiro Crew** (local runs with a Crew gateway) for a first cut: a tool-free sub-agent proposes which parts of the tool list to remove, and Splinter validates the proposal before trying it.
 4. **Reduces** the tool list with delta debugging while the same failure holds, then re-verifies the smallest case in fresh runs.
 5. **Exports** a ZIP, scans it for secrets, installs it in an empty directory and runs it again. Only a package that passes that clean-room run is offered for download.
 
@@ -39,7 +41,7 @@ All runs below used real `kiro-cli 3.8.1` (client `kiro 0.66.145`, MCP protocol 
 |---|---|---|---|
 | Basic stdio compatibility | Splinter lab case | **No divergence.** Both clients called the target in 3/3 pairs. | [`evidence.json`](cases/basic-stdio/evidence.json) |
 | Root-level `oneOf` in `outputSchema` | [kirodotdev/Kiro#10830](https://github.com/kirodotdev/Kiro/issues/10830) | **Not reproduced in kiro-cli 3.8.1.** Kiro listed and called the tool in 3/3 pairs (the report was against the IDE). | [`evidence.json`](cases/kiro-10830-output-oneof/evidence.json) |
-| Long argument sent as a JSON string | [kirodotdev/Kiro#12581](https://github.com/kirodotdev/Kiro/issues/12581) | **Not reproduced** on `qwen3-coder-next` (3/3 pairs) or in 5 extra probes on `qwen3-coder-next` and `minimax-m2.1`. | [`evidence.json`](cases/kiro-12581-string-args/evidence.json) |
+| Long argument sent as a JSON string | [kirodotdev/Kiro#12581](https://github.com/kirodotdev/Kiro/issues/12581) | **Not reproduced in kiro-cli 3.8.1** on `qwen3-coder-next` (3/3 pairs) or in 5 extra probes on `qwen3-coder-next` and `minimax-m2.1` (the report was against kiro-cli 3.5.0). | [`evidence.json`](cases/kiro-12581-string-args/evidence.json) |
 | Kiro Crew proposal (separate check) | Real Crew task `76edf38479732366` | **Validated.** The `splinter-reducer` sub-agent returned a proposal that Splinter's parser accepted (0.03 credits). | [`crew-check.json`](evidence/crew-check.json) |
 
 No Kiro defect is claimed. For the two reported issues, the result is a **verified absence in the recorded client build**, which is itself useful: it tells the reporter and the Kiro team which build no longer shows the behaviour, with a re-runnable case attached.
@@ -117,7 +119,7 @@ docker run -p 8080:8080 -v splinter-data:/data splinter
 docker exec -it <container> splinter-kiro-login   # once: device-flow sign-in, kept on the volume
 ```
 
-The public deployment runs this image on Railway in `SPLINTER_MODE=public`: only cases marked `"hosted": true` can run, and history, deletion and run controls are disabled. A container can't open a browser, so sign Kiro in once with `railway ssh` → `splinter-kiro-login` (device flow: approve a code from any device). The session is kept on the `/data` volume; runs spend that account's credits. Without SSH, sign in once on any machine with a dedicated `HOME`, then set `KIRO_AUTH_SEED` to `gzip -c ~/.local/share/kiro-cli/data.sqlite3 | base64 -w0` from that login; the entrypoint applies it once and Splinter never sees the variable. Remove it after the first start. `KIRO_API_KEY` from the host's secret store also works on plans that issue one. Full configuration is in the [docs](https://splinter-production-79c2f415.up.railway.app/docs#configuration) and [`.env.example`](.env.example).
+The public deployment runs this image on Railway in `SPLINTER_MODE=public`: only cases marked `"hosted": true` can run, and history, deletion and run controls are disabled. A container can't open a browser, so sign Kiro in once with `railway ssh` → `splinter-kiro-login` (device flow: approve a code from any device). The session is kept on the `/data` volume; runs spend that account's credits. Without SSH, sign in once on any machine with a dedicated `HOME`, then set `KIRO_AUTH_SEED` to `gzip -c ~/.local/share/kiro-cli/data.sqlite3 | base64 -w0` from that login; the entrypoint applies it once and Splinter never sees the variable. Remove it after the first start. To check that the hosted session still has model access, and to recover it, follow the [hosted session runbook](https://splinter-production-79c2f415.up.railway.app/docs#hosted-session). `KIRO_API_KEY` from the host's secret store also works on plans that issue one. Full configuration is in the [docs](https://splinter-production-79c2f415.up.railway.app/docs#configuration) and [`.env.example`](.env.example).
 
 ## Verify it yourself
 

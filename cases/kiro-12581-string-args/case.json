@@ -6,7 +6,8 @@
   "provenance": {
     "kind": "observed_historical",
     "observedAt": "2026-11-25",
-    "notes": "Independently reported by a third party in https://github.com/kirodotdev/Kiro/issues/12581 (open). Tool shape and argument length follow the issue (qwen3-coder-next, minimax-m2.1). Whether the installed kiro-cli still exhibits it is decided only by recorded runs."
+    "notes": "Independently reported by a third party in https://github.com/kirodotdev/Kiro/issues/12581 (open). Tool shape and argument length follow the issue (qwen3-coder-next, minimax-m2.1). Whether the installed kiro-cli still exhibits it is decided only by recorded runs.",
+    "reportedOn": "kiro-cli 3.5.0 (v3 engine) on macOS"
   },
   "transport": "stdio",
   "specFile": "spec.json",

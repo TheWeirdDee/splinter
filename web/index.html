@@ -80,7 +80,7 @@
         <a class="btn btn-light magnetic" href="/investigate">Try it live <span aria-hidden="true">→</span></a>
         <a class="btn btn-dark magnetic" href="/evidence">View recorded evidence</a>
       </div>
-      <p class="fine" data-intro>Runs live on kiro-cli 3.8.1 · no sign-up · 3 recorded investigations · 1 validated Kiro Crew proposal · MIT</p>
+      <p class="fine" data-intro>Run one of three live Kiro compatibility checks, no sign-up. None of these cases reproduces a failure on kiro-cli 3.8.1, so they end at a verdict and produce no reduced case or ZIP; the panels below show what happens when a failure does reproduce.</p>
     </div>
 
     <div class="sticky" aria-hidden="true">
@@ -182,8 +182,8 @@
           <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <p class="bubble">Kiro Crew, which parts look irrelevant?</p>
           <p class="pill-reply">Proposal received</p>
-          <h3><span class="step-n">02</span> Kiro Crew picks the first cut</h3>
-          <p>One real Crew task reads the sanitised evidence and the exact list of removable units, and answers with JSON. Splinter rejects anything outside that list, tests the cut, and keeps it only if the same failure survives.</p>
+          <h3><span class="step-n">02</span> Kiro Crew proposes the first cut</h3>
+          <p>In a local run with a Kiro Crew gateway, one real Crew task reads the sanitised evidence and the exact list of removable units, and answers with JSON. Splinter rejects anything outside that list, tests the cut, and keeps it only if the same failure survives. The hosted site has no Crew gateway; one real proposal is recorded on the evidence page.</p>
         </div>
         <div class="window">
           <div class="window-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="window-title">kiro crew · proposal</span><span class="example-chip">Example</span></div>
@@ -358,7 +358,7 @@
       </details>
       <details data-faq>
         <summary>What does Kiro Crew do here?</summary>
-        <p>A single Crew task reads the sanitised evidence and proposes which units look irrelevant. Splinter checks the proposal against the allowed vocabulary, tests it, and records whether it was kept. The reducer finishes the job either way.</p>
+        <p>In a local run with a Kiro Crew gateway, a single Crew task reads the sanitised evidence and proposes which units look irrelevant. Splinter checks the proposal against the allowed vocabulary, tests it, and records whether it was kept. The reducer finishes the job either way. The hosted site has no Crew gateway, so hosted runs record that Crew did not take part.</p>
       </details>
       <details data-faq>
         <summary>What do I need to run a reproduction?</summary>

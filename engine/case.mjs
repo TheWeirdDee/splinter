@@ -28,6 +28,8 @@ export const CaseSchema = z
         kind: z.enum(['observed_current', 'observed_historical', 'controlled_fault', 'controlled_compatibility', 'user_supplied']),
         observedAt: z.string().max(40).nullable(),
         notes: z.string().max(1200),
+        // Where a third-party report observed the behaviour (client, version, OS), so verdicts can name both surfaces.
+        reportedOn: z.string().max(200).optional(),
       })
       .strict(),
     transport: z.literal('stdio'),

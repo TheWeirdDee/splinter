@@ -6,7 +6,8 @@
   "provenance": {
     "kind": "observed_historical",
     "observedAt": "2026-08-13",
-    "notes": "Independently reported by a third party in https://github.com/kirodotdev/Kiro/issues/10830 (open, maintainer-acknowledged bug). Schema shape taken from the issue. Splinter reproduces the shape with its own probe server; whether the installed kiro-cli still exhibits it is decided only by recorded runs."
+    "notes": "Independently reported by a third party in https://github.com/kirodotdev/Kiro/issues/10830 (open, maintainer-acknowledged bug). Schema shape taken from the issue. Splinter reproduces the shape with its own probe server; whether the installed kiro-cli still exhibits it is decided only by recorded runs.",
+    "reportedOn": "Kiro IDE 1.0.309 on Windows 11"
   },
   "transport": "stdio",
   "specFile": "spec.json",

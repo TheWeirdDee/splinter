@@ -56,7 +56,7 @@
   }
 
   const GH = 'https://github.com/TheWeirdDee/splinter/blob/main/';
-  const OUTCOME = { completed_no_divergence: ['No divergence', 'Kiro called the tool in every paired run; the reported failure did not occur in this build.'], completed_reproduced: ['Reproduced', 'Kiro never called the tool while the reference did, in every paired run.'], completed_candidate: ['Reproduced (package unverified)', 'Kiro never called the tool while the reference did.'] };
+  const OUTCOME = { completed_no_divergence: ['No divergence', 'Kiro called the tool in every paired run, like the reference client.'], completed_reproduced: ['Reproduced', 'Kiro never called the tool while the reference did, in every paired run.'], completed_candidate: ['Reproduced (package unverified)', 'Kiro never called the tool while the reference did.'] };
   async function renderEvidence() {
     const list = $('evidence-list');
     let data;
@@ -76,6 +76,11 @@
     for (const c of data.cases) {
       let [label, meaning] = OUTCOME[c.state] ?? [c.state, ''];
       if (!c.issue && c.state === 'completed_no_divergence') meaning = 'Kiro called the tool in every paired run, exactly like the reference client. This lab case confirms the harness end to end.';
+      if (c.issue && c.state === 'completed_no_divergence' && c.reportedOn) {
+        meaning = /IDE/.test(c.reportedOn)
+          ? `The CLI probe did not reproduce the behaviour reported against ${c.reportedOn}: ${c.kiroCli} called the tool in every paired run. The IDE was not tested.`
+          : `${c.kiroCli} did not reproduce the behaviour reported against ${c.reportedOn}: Kiro called the tool in every paired run.`;
+      }
       const card = el('article', { class: 'ev-card' });
       const top = el('div', { class: 'ev-top' }, el('h3', { text: c.title }), el('span', { class: `pill ${c.state === 'completed_reproduced' ? 'pill-ember' : 'pill-citron'}`, text: label }));
       card.append(top);
@@ -85,7 +90,9 @@
       card.append(src, el('p', { class: 'muted ev-meaning', text: meaning }));
       const facts = el('dl', { class: 'kv' });
       const add = (k, v) => facts.append(el('dt', { text: k }), el('dd', { text: v }));
-      add('Client', `${c.kiroCli} (${c.kiroClient})`);
+      if (c.reportedOn) add('Reported on', c.reportedOn);
+      add('Tested on', `${c.kiroCli} (${c.kiroClient}), headless on Linux`);
+      add('Predicate', `Reference calls ${c.target}; Kiro calls ${c.control} but never ${c.target}`);
       add('Model', c.model);
       add('Protocol', c.protocolVersion ?? 'not recorded');
       add('Reference', `MCP TypeScript SDK ${c.referenceSdk ?? ''}`.trim());
@@ -126,6 +133,14 @@
   function addTimeline(text, tone, at) {
     const li = el('li', { 'data-tone': tone ?? '' }, el('span', { class: 'dot', 'aria-hidden': 'true' }), el('span', { text }), at ? el('time', { datetime: at, text: new Date(at).toLocaleTimeString() }) : null);
     $('timeline').append(li);
+  }
+
+  // Crew takes part only where a Kiro Crew gateway runs next to the server (local runs); say so instead of implying it.
+  function crewIdleText() {
+    if (readiness?.crew?.reachable) return 'Waiting for the baseline. If the failure reproduces, Kiro Crew is asked for a first cut.';
+    return readiness?.mode === 'local'
+      ? 'Kiro Crew gateway is not running, so if a failure reproduces the reducer continues without a Crew proposal and records that.'
+      : 'Kiro Crew is not available on this hosted runner. In a local run with a Kiro Crew gateway, Splinter asks the tool-free splinter-reducer agent for a first cut once a failure reproduces, and keeps it only if the same failure survives. A real proposal from that agent is recorded separately in the evidence below.';
   }
 
   const preflightOk = r => !!(r && r.platformSupported && r.kiro?.installed && r.kiro?.authenticated && r.kiro?.capable);
@@ -191,7 +206,11 @@
         : 'Live runs are paused: the server could not confirm its Kiro sign-in. This page checks again every 15 seconds. The recorded evidence below is unaffected.');
       recheckPreflight();
     } else if (ready && ready.busy) {
-      notice('Another investigation is running. Starting now will open it so you can watch it live.');
+      const running = (ready.running ?? [])[0];
+      const runningTitle = cases.find((c) => c.id === running)?.title;
+      notice(running === kase.id
+        ? `This case is already running for another visitor. Pressing Run opens that investigation so you can watch it live.`
+        : `Another case is running${runningTitle ? `: ${runningTitle}` : ''}. One investigation runs at a time; try again in a minute or two.`);
       btn.disabled = false;
     } else btn.disabled = false;
   }
@@ -213,7 +232,7 @@
         return;
       }
       sessionStorageRemove('splinter-idem');
-      if (body.reused) notice('An investigation of this case was already running, so you are watching that one.', 'ok');
+      if (body.reused) notice(`“${kase.title}” was already running for another visitor, so you are watching that investigation.`, 'ok');
       open(body.run.id, true);
     } catch {
       notice('Connection lost before the run started. Check your connection and try again.');
@@ -229,7 +248,7 @@
     for (const key of ['result-out','export-out','raw-pre','before','after','ref-ver','kiro-ver']) $(key).textContent = '';
     $('raw').classList.remove('hidden');
     $('ref-out').textContent = 'Not observed yet.'; $('kiro-out').textContent = 'Not observed yet.';
-    $('crew-out').textContent = 'Waiting for the baseline.';
+    $('crew-out').textContent = crewIdleText();
     if (push) history.pushState({}, '', `/runs/${id}`);
     $('run-area').classList.remove('hidden');
     $('run-controls').classList.remove('hidden');
@@ -379,7 +398,7 @@
     const res = run.result;
     // Nothing reproduced means nothing to reduce: say so instead of leaving empty panels behind.
     if (!res?.reduction && ['completed_no_divergence', 'inconclusive'].includes(run.state)) {
-      $('crew-out').textContent = 'Not needed: no failure reproduced, so there was nothing to reduce.';
+      $('crew-out').textContent = 'Not used: no failure reproduced, so there was nothing to reduce.' + (readiness?.crew?.reachable ? '' : ' Kiro Crew is also not available on this hosted runner.');
       if (trialRows === 0) $('trials').replaceChildren(el('tr', {}, el('td', { colspan: '4', class: 'muted', text: 'No trials: there was nothing to reduce.' })));
     }
     if (res?.reduction) {

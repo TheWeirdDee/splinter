@@ -81,15 +81,6 @@
       <p><button id="run-btn" class="btn btn-primary" type="button" disabled>Run investigation</button></p>
     </section>
 
-    <section id="evidence" class="evidence" aria-labelledby="evidence-h">
-      <div class="evidence-head">
-        <h2 id="evidence-h">Recorded evidence</h2>
-        <p class="muted">Real investigations against kiro-cli, each compared with the official MCP SDK client in paired runs. Calls are read from the probe server's own log, never from what the model says.</p>
-      </div>
-      <div id="evidence-summary" class="ev-summary" aria-live="polite"></div>
-      <div id="evidence-list" class="evidence-list"><p class="muted">Loading recorded evidence…</p></div>
-      <div id="crew-record"></div>
-    </section>
 
     <section id="local-controls" class="panel hidden" aria-labelledby="local-h">
       <h2 id="local-h">Local runs</h2>
@@ -146,6 +137,15 @@
         <details id="raw"><summary>Raw evidence (redacted)</summary><pre id="raw-pre"></pre></details>
       </section>
     </div>
+    <section id="evidence" class="evidence" aria-labelledby="evidence-h">
+      <div class="evidence-head">
+        <h2 id="evidence-h">Recorded evidence</h2>
+        <p class="muted">Real investigations against kiro-cli, each compared with the official MCP SDK client in paired runs. Calls are read from the probe server's own log, never from what the model says.</p>
+      </div>
+      <div id="evidence-summary" class="ev-summary" aria-live="polite"></div>
+      <div id="evidence-list" class="evidence-list"><p class="muted">Loading recorded evidence…</p></div>
+      <div id="crew-record"></div>
+    </section>
   </div>
 </main>
 

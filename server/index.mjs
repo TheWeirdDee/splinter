@@ -96,7 +96,7 @@ function recordedEvidence() {
     if (!e || e.fixture !== false || e.specDigest !== c.specDigest || e.predicateHash !== c.predicateHash) return [];
     const issue = c.provenance.notes.match(/https:\/\/github\.com\/kirodotdev\/Kiro\/issues\/\d+/)?.[0] ?? null;
     return [{
-      id: c.id, title: c.title, summary: c.summary, provenance: c.provenance.kind, issue, target: c.target, control: c.control,
+      id: c.id, title: c.title, summary: c.summary, provenance: c.provenance.kind, reportedOn: c.provenance.reportedOn ?? null, issue, target: c.target, control: c.control,
       state: e.state, message: e.message, finishedAt: e.finishedAt, kiroCli: e.kiroCli, kiroClient: e.kiroClient, model: e.model,
       protocolVersion: e.protocolVersion, referenceSdk: e.referenceSdk, runId: e.runId, runSha256: e.runSha256,
       pairs: e.pairs.map((p) => ({ rep: p.rep, verdict: p.verdict, referenceCalled: p.referenceCalled, kiroCalls: p.kiroCalls })),
@@ -120,11 +120,13 @@ const publicRun = (run) => ({
 let readyCache = { at: 0, value: null };
 let lastPassingReady = null;
 async function readiness() {
-  if (Date.now() - readyCache.at < 15000 && readyCache.value) return { ...readyCache.value, busy: active.size >= config.maxActive };
+  // Which approved cases are running right now (case IDs only), so a visitor can tell whether Run joins their case.
+  const live = () => ({ busy: active.size >= config.maxActive, running: [...active.keys()].map((id) => store.get(id)?.caseId).filter(Boolean) });
+  if (Date.now() - readyCache.at < 15000 && readyCache.value) return { ...readyCache.value, ...live() };
   // While a run is using Kiro, reuse the last passing preflight instead of starting a second kiro-cli process: two
   // processes refreshing the same sign-in at once can get the session revoked.
-  if (active.size > 0 && lastPassingReady) return { ...lastPassingReady, busy: active.size >= config.maxActive };
-  const out = { kiro: { installed: false, version: null }, crew: { reachable: false }, cases: hostedCases().length, busy: active.size >= config.maxActive };
+  if (active.size > 0 && lastPassingReady) return { ...lastPassingReady, ...live() };
+  const out = { kiro: { installed: false, version: null }, crew: { reachable: false }, cases: hostedCases().length, ...live() };
   try {
     const { stdout } = await pexec(config.kiroBin, ['--version'], { timeout: 10_000 });
     out.kiro = { installed: true, version: stdout.trim().split(/\s+/).pop() ?? null };
@@ -293,7 +295,11 @@ async function api(req, res, url) {
     // A run of this case already in progress is shared rather than duplicated (double clicks, several judges).
     const running = [...active.keys()].map((id) => store.get(id)).find((r) => r && r.caseId === kase.id);
     if (running) return json(res, 200, { run: publicRun(running), reused: true });
-    if (active.size >= config.maxActive) return fail(res, 429, 'QUEUE_FULL', 'Runner is busy. Retry when a slot is available.', true, { 'retry-after': '60' });
+    if (active.size >= config.maxActive) {
+      const other = [...active.keys()].map((id) => store.get(id)).find(Boolean);
+      const title = other ? hostedCases().find((c) => c.id === other.caseId)?.title : null;
+      return fail(res, 429, 'QUEUE_FULL', `${title ? `Another case is running: ${title}.` : 'Another investigation is running.'} One investigation runs at a time; try again in a minute or two.`, true, { 'retry-after': '60' });
+    }
     const ip = clientIp(req);
     const recent = (starts.get(ip) ?? []).filter((t) => Date.now() - t < 3_600_000);
     if (recent.length >= config.startsPerHour) return fail(res, 429, 'RATE_LIMITED', 'Too many investigations from this address. Try again later.', true, { 'retry-after': '600' });

@@ -112,7 +112,7 @@
         <p class="callout-title">Evidence comes from the server, not from the model</p>
         <p>Splinter's probe server writes every <code>tools/list</code> and <code>tools/call</code> it receives to its own log, tagged with the process and the client that sent it. Whether Kiro "called the tool" is read from that log. What the model writes is kept only as narration.</p>
       </div>
-      <p>Splinter is not a general MCP debugger. It supports one transport (stdio), one reference client, one predicate and one hosted case at a time.</p>
+      <p>Splinter is not a general MCP debugger. It supports one transport (stdio), one reference client and one predicate. The public site offers three approved cases and runs one active investigation at a time.</p>
     </section>
 
     <!-- ================= QUICK START ================= -->
@@ -138,6 +138,15 @@ node --env-file=.env server/index.mjs</code></pre></div>
       <p>Each paired run costs one Kiro model turn from your account (a few credits per investigation; <code>SPLINTER_KIRO_MODEL=qwen3-coder-next</code> uses the cheapest model).</p>
       <h3>Hosted runs</h3>
       <p>A hosted server needs a signed-in Kiro CLI but no browser: run <code>splinter-kiro-login</code> once inside the container (for example through <code>railway ssh</code>). It uses Kiro's device flow, so you approve a code from any device, and the session is kept on the <code>/data</code> volume across restarts. <code>KIRO_API_KEY</code> also works if your plan issues one. A hosted server runs only cases marked <code>"hosted": true</code>. Pressing <b>Run investigation</b> sends only the case ID; the page switches to a permanent <code>/runs/&lt;id&gt;</code> link and streams progress, and a second visitor pressing Run is attached to the same run.</p>
+      <h3 id="hosted-session">Hosted Kiro session: check and recover</h3>
+      <p><b>Check model access, not just the login.</b> <code>/api/ready</code> reports <code>authenticated: true</code> from kiro-cli's stored sign-in; it does not prove Kiro can still reach a model. The real check is a run: open <a href="/investigate">/investigate</a>, run <b>Basic stdio compatibility</b>, and expect <b>No divergence</b>. A run that ends inconclusive with <code>auth_unavailable</code> (for example <code>ModelRegistryAccessDeniedError</code>) means the hosted session lost model access.</p>
+      <p><b>Who can recover it:</b> the owner of the Railway project. Either run <code>splinter-kiro-login</code> inside the container (<code>railway ssh</code>, which needs an SSH key on the Railway account), or seed a fresh session without SSH:</p>
+      <ol class="doc-steps">
+        <li>On any machine with kiro-cli, sign in a <em>dedicated</em> session in a throwaway home: <code>H=$(mktemp -d); HOME=$H kiro-cli login --use-device-flow</code>, choose the account's provider and approve the code (codes expire after about 5 minutes).</li>
+        <li><code>gzip -c $H/.local/share/kiro-cli/data.sqlite3 | base64 -w0 | railway variable set KIRO_AUTH_SEED --stdin</code>. The deploy that follows writes it to the volume once; Splinter never sees the variable.</li>
+        <li>Verify with a new public run as above, then <code>railway variable delete KIRO_AUTH_SEED</code> and <code>rm -rf $H</code>, so only the server holds the session.</li>
+      </ol>
+      <p><b>Open question (hypothesis, not confirmed):</b> on 4 December 2026 the operator's local kiro-cli lost model access shortly after the hosted session refreshed, while the hosted runner kept working. One possible cause is that an account keeps only one working kiro-cli session at a time. Until a before-and-after test settles it, avoid using the same account's kiro-cli elsewhere while the public site must stay up, and re-run the check above after any local sign-in.</p>
     </section>
 
     <!-- ================= RUN LOCALLY ================= -->
