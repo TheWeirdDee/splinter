@@ -18,5 +18,5 @@
     "verifyRepetitions": 3,
     "perProbeMs": 180000
   },
-  "hosted": false
+  "hosted": true
 }

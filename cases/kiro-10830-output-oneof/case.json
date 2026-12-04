@@ -13,5 +13,5 @@
   "target": "target_probe",
   "control": "control_echo",
   "budget": { "maxTrials": 12, "exploreRepetitions": 1, "verifyRepetitions": 3, "perProbeMs": 90000 },
-  "hosted": false
+  "hosted": true
 }

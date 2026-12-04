@@ -3,7 +3,7 @@
 //   - at least 1 of them is independently sourced (a publicly reported Kiro issue); its outcome may be a reproduction
 //     or a verified absence in the recorded client version, and the README must say which;
 //   - one real Crew dispatch through Splinter's adapter returned a validated proposal (evidence/crew-check.json).
-// SPLINTER_RELEASE_HOSTED=1 additionally requires the hosted-deployment proofs (paid Kiro API key, verified exports).
+// SPLINTER_RELEASE_HOSTED=1 additionally requires the hosted-deployment proofs (signed-in hosted Kiro, verified exports).
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { listCases } from '../engine/case.mjs';

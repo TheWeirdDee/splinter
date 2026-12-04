@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { listCases } from '../engine/case.mjs';
 
 const dataDir = mkdtempSync(join(tmpdir(), 'splinter-srv-'));
 process.env.SPLINTER_DATA_DIR = dataDir;
@@ -90,7 +91,9 @@ test('public mode refuses local history and controls',async()=>{
     assert.equal((await fetch(`${base}/api/runs`)).status,403);
     assert.equal((await fetch(`${base}/api/runs/00000000-0000-4000-8000-000000000000/cancel`,{method:'POST'})).status,403);
     assert.equal((await fetch(`${base}/api/cases`)).status,200);
-    assert.equal((await (await fetch(`${base}/api/cases`)).json()).cases.length,0);
+    const listed=(await (await fetch(`${base}/api/cases`)).json()).cases.map(c=>c.id).sort();
+    assert.deepEqual(listed,listCases().filter(c=>c.hosted).map(c=>c.id).sort());
+    assert.ok(!listed.includes('nested-schema'));
   }finally{config.mode='local';}
 });
 

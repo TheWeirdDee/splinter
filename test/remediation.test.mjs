@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync, readFileSync, appendFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, appendFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RunStore } from '../server/store.mjs';
@@ -80,8 +80,10 @@ test('export packages preserve model and include execution helpers',()=>{
   for(const file of ['engine/lib/process.mjs','engine/lib/privacy.mjs','engine/upstream.mjs'])assert.ok(art.files.some(f=>f.name===file));
   assert.match(art.files.find(f=>f.name==='reproduce.mjs').data.toString(),/model: environment.kiroModel/);
 });
-test('local compatibility cases are present without pretending to be hosted proof',()=>{
-  const cases=listCases();assert.ok(cases.length>=3);assert.ok(cases.every(c=>!c.hosted));
+test('only cases backed by recorded real-run evidence are hosted',()=>{
+  const cases=listCases();assert.ok(cases.length>=3);
+  const hosted=cases.filter(c=>c.hosted);assert.ok(hosted.length>=3);
+  for(const c of hosted){assert.ok(existsSync(join(c.dir,'evidence.json')),`${c.id} is hosted without evidence`);assert.equal(c.spec.source,undefined);}
   assert.equal(SpecSchema.safeParse({tools:[{name:'x'},{name:'y'}]}).success,false);
 });
 test('opening a new run resets sequence filters and stale rendered results',async()=>{

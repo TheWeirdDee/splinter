@@ -56,7 +56,7 @@ Running against real Kiro surfaced problems that fixture tests could not:
 
 ### On the live site
 
-The [public site](https://splinter-production-79c2f415.up.railway.app/evidence) shows the recorded evidence above. **Live runs are switched off there.** Every investigation runs the real Kiro CLI, and each Kiro run is billed to a Kiro account. On your own computer that is your `kiro-cli login`. A server can't complete a browser login, so it needs a `KIRO_API_KEY`, which Kiro only issues on paid plans (Pro and above). The public deployment has no API key, so it can't start Kiro; it shows the recorded evidence instead. Adding a key as a Railway variable turns live runs on, and they spend that account's credits.
+The [public workspace](https://splinter-production-79c2f415.up.railway.app/investigate) runs the three evidenced cases live against real `kiro-cli 3.8.1` on the server. Pick a case and press **Run investigation**; no account or install is needed, because the operator's Kiro account pays for the runs. One investigation runs at a time (a second visitor watches the same run) and each address can start a few per hour. The [evidence page](https://splinter-production-79c2f415.up.railway.app/evidence) shows the recorded results.
 
 ### Run it locally
 
@@ -113,10 +113,11 @@ The Dockerfile installs a pinned `kiro-cli` (build arg `KIRO_VERSION`, default `
 
 ```bash
 docker build -t splinter .
-docker run -p 8080:8080 -e KIRO_API_KEY -v splinter-data:/data splinter
+docker run -p 8080:8080 -v splinter-data:/data splinter
+docker exec -it <container> splinter-kiro-login   # once: device-flow sign-in, kept on the volume
 ```
 
-The public deployment runs this image on Railway in `SPLINTER_MODE=public`: only cases marked `"hosted": true` can run, and history, deletion and run controls are disabled. A container can't do a browser login, so Kiro needs `KIRO_API_KEY` from the host's secret store; runs spend that account's credits. Full configuration is in the [docs](https://splinter-production-79c2f415.up.railway.app/docs#configuration) and [`.env.example`](.env.example).
+The public deployment runs this image on Railway in `SPLINTER_MODE=public`: only cases marked `"hosted": true` can run, and history, deletion and run controls are disabled. A container can't open a browser, so sign Kiro in once with `railway ssh` → `splinter-kiro-login` (device flow: approve a code from any device). The session is kept on the `/data` volume; runs spend that account's credits. `KIRO_API_KEY` from the host's secret store also works on plans that issue one. Full configuration is in the [docs](https://splinter-production-79c2f415.up.railway.app/docs#configuration) and [`.env.example`](.env.example).
 
 ## Verify it yourself
 
@@ -157,13 +158,13 @@ Splinter is a tool *for* Kiro and cannot do its job without it:
 - **Kiro Crew makes the first cut.** During reduction a tool-free Crew sub-agent (`splinter-reducer`) proposes what to remove first, and Splinter validates it. In the local workspace, **Open Kiro Crew to approve** takes you to the dashboard: approve the task, or turn on **Trust** for that session once so later tasks start on their own.
 - **Kiro configuration ships in the repo.** `.kiro/agents/splinter-reducer.json` defines the Crew agent and `.kiro/steering/evidence.md` the evidence rules; `app.json` and `ui/` package Splinter as a Kiro Crew app.
 
-Without Kiro you can only read pages and the evidence Kiro produced, which is what the public site shows while it has no Kiro API key.
+Without a signed-in Kiro CLI, Splinter can only show pages and the evidence Kiro already produced.
 
 ## Scope
 
 - **stdio servers, compared against the official TypeScript SDK.** Imported Streamable HTTP servers are reached through a stdio bridge, so compare bridged and direct behaviour before attributing a defect.
 - **What a result means.** Splinter proves *that* Kiro did not call a tool under recorded conditions (client build, model, protocol), from the server's own log. Why is for the Kiro team; the verified reproduction is what you hand them.
-- **Live runs on a server need a paid Kiro plan** for `KIRO_API_KEY`. Locally your own Kiro login is enough.
+- **Live runs on a server need a signed-in Kiro CLI.** `splinter-kiro-login` signs it in once with Kiro's device flow; `KIRO_API_KEY` also works on plans that issue one. Runs spend that account's credits.
 - One host and one writer for the run store; secret scanning in exports is defence in depth.
 
 See [SECURITY.md](SECURITY.md) for the security model and how to report a vulnerability.

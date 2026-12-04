@@ -118,9 +118,9 @@
     <!-- ================= QUICK START ================= -->
     <section id="quick-start" class="doc-sec">
       <h2>Quick start</h2>
-      <div class="callout callout-warn">
-        <p class="callout-title">Current status: live runs are switched off on the public site</p>
-        <p>Each investigation runs the real Kiro CLI, and every Kiro run is billed to a Kiro account. Locally that is your own <code>kiro-cli login</code>. A server cannot complete a browser login, so it authenticates with <code>KIRO_API_KEY</code>, which Kiro issues only on paid plans (Pro and above). The public deployment has no API key, so it cannot start Kiro and shows <a href="/evidence">recorded evidence</a> instead. Every recorded investigation was produced with real <code>kiro-cli 3.8.1</code> on a local machine. To produce your own, run Splinter locally.</p>
+      <div class="callout">
+        <p class="callout-title">Try it without installing anything</p>
+        <p>The <a href="/investigate">public workspace</a> runs the three recorded cases live against real <code>kiro-cli 3.8.1</code> on the server. No account is needed: the operator's Kiro account pays for the runs. One investigation runs at a time and each address can start a few per hour; a second visitor pressing Run watches the same run. To investigate your own MCP server, run Splinter locally with your own Kiro login.</p>
       </div>
       <h3>Five-minute local run</h3>
       <ol class="doc-steps">
@@ -136,8 +136,8 @@ npm ci --ignore-scripts
 cp .env.example .env        # defaults are local-only; never commit .env
 node --env-file=.env server/index.mjs</code></pre></div>
       <p>Each paired run costs one Kiro model turn from your account (a few credits per investigation; <code>SPLINTER_KIRO_MODEL=qwen3-coder-next</code> uses the cheapest model).</p>
-      <h3>Hosted runs (when enabled)</h3>
-      <p>A hosted server with a Kiro API key runs only cases marked <code>"hosted": true</code>. Pressing <b>Run investigation</b> sends only the case ID; the page switches to a permanent <code>/runs/&lt;id&gt;</code> link and streams progress, and a second visitor pressing Run is attached to the same run.</p>
+      <h3>Hosted runs</h3>
+      <p>A hosted server needs a signed-in Kiro CLI but no browser: run <code>splinter-kiro-login</code> once inside the container (for example through <code>railway ssh</code>). It uses Kiro's device flow, so you approve a code from any device, and the session is kept on the <code>/data</code> volume across restarts. <code>KIRO_API_KEY</code> also works if your plan issues one. A hosted server runs only cases marked <code>"hosted": true</code>. Pressing <b>Run investigation</b> sends only the case ID; the page switches to a permanent <code>/runs/&lt;id&gt;</code> link and streams progress, and a second visitor pressing Run is attached to the same run.</p>
     </section>
 
     <!-- ================= RUN LOCALLY ================= -->
@@ -173,7 +173,7 @@ npm run test:integration   # full pipeline with a test fixture in place of Kiro 
       <h3>Run controls and access</h3><p>Local mode provides history, deletion of finished runs, cancel, pause before the next pair, resume and linked reruns. Endpoints are <code>GET /api/runs</code>, <code>DELETE /api/runs/:id</code> and <code>POST /api/runs/:id/cancel|pause|resume|rerun</code>. Public mode refuses these operations. A non-loopback local bind requires <code>SPLINTER_ADMIN_TOKEN</code> of at least 24 characters; use the workspace authentication form.</p>
       <p>Reruns retain the original record and link the new environment; arbitrary-version regression matrices and shared user grants remain incomplete. Restart fails interrupted work rather than replaying side effects. Pause lets the current pair finish.</p>
       <h3>Evidence and completion</h3><p>The probe captures incoming/outgoing JSON-RPC and selected semantic events. Observations are redacted before storage and proposals. Candidate digests/removal sets, bounded stderr and negotiated revision are retained when observable. Target exposure remains unknown: repeated non-call is not proof of tool rejection. Candidate-only reproduction uses <code>completed_candidate</code>; <code>completed_reproduced</code> requires a verified package.</p>
-      <h3>Release status</h3><p><code>npm run check:release</code> passes in the verified-absence scope: three cases carry evidence from finished real kiro-cli investigations (two from publicly reported Kiro issues that did not reproduce in kiro-cli 3.8.1), and one real Kiro Crew proposal is recorded in <code>evidence/crew-check.json</code>. No Kiro defect is claimed. The public site at Railway serves pages and recorded evidence; hosted execution needs a Kiro API key and stays off until one is configured (<code>SPLINTER_RELEASE_HOSTED=1</code> adds those checks). Browser/screen-reader acceptance and native Crew app installation still need separate review.</p>
+      <h3>Release status</h3><p><code>npm run check:release</code> passes in the verified-absence scope: three cases carry evidence from finished real kiro-cli investigations (two from publicly reported Kiro issues that did not reproduce in kiro-cli 3.8.1), and one real Kiro Crew proposal is recorded in <code>evidence/crew-check.json</code>. No Kiro defect is claimed. The public site at Railway runs the three evidenced cases live with a signed-in kiro-cli and also shows the recorded evidence (<code>SPLINTER_RELEASE_HOSTED=1</code> adds the hosted-proof checks). Browser/screen-reader acceptance and native Crew app installation still need separate review.</p>
     </section>
 
     <!-- ================= CONFIGURATION ================= -->
@@ -194,7 +194,7 @@ npm run test:integration   # full pipeline with a test fixture in place of Kiro 
             <tr><td><code>SPLINTER_PUBLIC_URL</code></td><td>empty</td><td>Validated HTTP(S) origin used for absolute canonical links.</td></tr>
             <tr><td><code>SPLINTER_KIRO_BIN</code></td><td><code>kiro-cli</code></td><td>Kiro CLI executable.</td></tr>
             <tr><td><code>SPLINTER_KIRO_MODEL</code></td><td>empty</td><td>Optional model passed as <code>--model</code>.</td></tr>
-            <tr><td><code>KIRO_API_KEY</code> <span class="tag-secret">secret</span></td><td>empty</td><td>Passed to Kiro CLI for headless sign-in. Runs consume the key owner's Kiro credits.</td></tr>
+            <tr><td><code>KIRO_API_KEY</code> <span class="tag-secret">secret</span></td><td>empty</td><td>Optional. Passed to Kiro CLI for headless sign-in instead of a stored device-flow login (<code>splinter-kiro-login</code>). Runs consume the key owner's Kiro credits.</td></tr>
             <tr><td><code>KIRO_HOME</code></td><td>empty</td><td>Passed through to Kiro CLI if set.</td></tr>
             <tr><td><code>SPLINTER_CREW_URL</code></td><td><code>http://127.0.0.1:5476</code></td><td>Kiro Crew gateway (loopback).</td></tr>
             <tr><td><code>SPLINTER_CREW_AGENT</code></td><td>empty</td><td>Optional Crew agent name for the proposal task.</td></tr>
@@ -505,7 +505,7 @@ data: {"seq":12,"type":"probe.completed","at":"…","data":{"label":"baseline","
           <thead><tr><th scope="col">Symptom</th><th scope="col">Cause</th><th scope="col">Fix</th></tr></thead>
           <tbody>
             <tr><td>Kiro status <code>error</code>: <code>kiro-cli not found</code></td><td>The executable could not be started (exit 127).</td><td>Install Kiro CLI or set <code>SPLINTER_KIRO_BIN</code> to its full path.</td></tr>
-            <tr><td><code>auth_unavailable</code></td><td>Kiro reported a sign-in, token, account suspension, throttling, quota or credit error.</td><td>Run <code>kiro-cli login</code>, or check <code>KIRO_API_KEY</code> and the account's plan and credits.</td></tr>
+            <tr><td><code>auth_unavailable</code></td><td>Kiro reported a sign-in, token, account suspension, throttling, quota or credit error.</td><td>Run <code>kiro-cli login</code> (<code>splinter-kiro-login</code> in the container), or check <code>KIRO_API_KEY</code> and the account's plan and credits.</td></tr>
             <tr><td><code>policy_denied</code></td><td>An organisation or governance policy blocked MCP.</td><td>Ask the account administrator; Splinter never bypasses policy.</td></tr>
             <tr><td><code>startup_failed</code></td><td>Kiro exited 3: the MCP server did not start.</td><td>Check that Node.js 22 and the dependencies are installed (<code>npm ci</code>).</td></tr>
             <tr><td><code>timeout</code></td><td>A client run exceeded <code>perProbeMs</code>.</td><td>Retry, or raise the case budget (up to 300 seconds).</td></tr>

@@ -6,7 +6,7 @@
   "provenance": {
     "kind": "controlled_compatibility",
     "observedAt": null,
-    "notes": "Splinter-owned laboratory input. Not an independently sourced real failure; not approved for hosted judging."
+    "notes": "Splinter-owned laboratory input. Not an independently sourced real failure; hosted as the baseline compatibility check."
   },
   "transport": "stdio",
   "specFile": "spec.json",
@@ -18,5 +18,5 @@
     "verifyRepetitions": 3,
     "perProbeMs": 60000
   },
-  "hosted": false
+  "hosted": true
 }

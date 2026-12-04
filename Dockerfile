@@ -18,7 +18,8 @@ COPY scripts ./scripts
 # Writable data directory owned by the runtime user; a named volume mounted here inherits that ownership.
 RUN mkdir -p /data && chown node:node /data
 COPY docker-entrypoint.sh /usr/local/bin/splinter-entrypoint
-RUN chmod 0755 /usr/local/bin/splinter-entrypoint
+COPY scripts/kiro-login.sh /usr/local/bin/splinter-kiro-login
+RUN chmod 0755 /usr/local/bin/splinter-entrypoint /usr/local/bin/splinter-kiro-login
 
 USER node
 # Pinned so recorded evidence names the exact client version. Override with --build-arg KIRO_VERSION=...
@@ -31,7 +32,8 @@ RUN if [ "$KIRO_VERSION" != "none" ]; then \
 ENV PATH=/home/node/.local/bin:$PATH \
     HOST=0.0.0.0 PORT=8080 SPLINTER_MODE=public SPLINTER_DATA_DIR=/data \
     SPLINTER_KIRO_BIN=kiro-cli
-# KIRO_API_KEY (paid Kiro plan) must come from the host's secret store at run time, never a build arg.
+# Kiro sign-in: run `splinter-kiro-login` once in the container (device flow; stored on the /data volume), or set
+# KIRO_API_KEY from the host's secret store. Never a build arg.
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
