@@ -280,3 +280,16 @@ select {margin-bottom:1rem;} button {cursor:pointer;} button:disabled {cursor:no
 .history li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14px; overflow-wrap: anywhere; }
 .history li:last-child { border-bottom: 0; }
 #result-out + .diff, .diff { margin-top: 18px; }
+
+.ev-summary { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); margin-bottom: 18px; }
+.ev-stat { padding: 14px 16px; border-radius: 12px; background: var(--soot-2); border: 1px solid var(--line); display: grid; gap: 4px; }
+.ev-stat strong { font: 400 26px/1.1 var(--display); color: var(--citron); }
+.ev-stat span { font-size: 14px; color: var(--paper-dim); }
+
+/* Phones: app and docs headers wrap onto two rows, so they must grow instead of keeping the desktop bar height.
+   Placed last so it wins over the scrolled-header rule above. */
+@media (max-width: 760px) {
+  :is(.app, .docs) .site-header.scrolled .wrap { height: auto; min-height: 60px; padding-top: 8px; padding-bottom: 8px; }
+  :is(.app, .docs) [id] { scroll-margin-top: 112px; }
+  .ev-stat strong { font-size: 22px; }
+}

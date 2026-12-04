@@ -61,9 +61,8 @@
     </details>
 
     <section id="run-empty" class="panel empty hidden" aria-labelledby="empty-h">
-      <h2 id="empty-h">Live runs are switched off on this site</h2>
-      <p class="muted">Every investigation drives the real Kiro CLI, and each Kiro run is billed to a Kiro account. On your own computer that is simply your Kiro login. A server cannot sign in through a browser, so it needs a Kiro API key instead, and Kiro only issues API keys on its paid plans (Pro and above). This deployment has no API key, so it cannot start Kiro.</p>
-      <p class="muted">The results below were recorded on a local machine with kiro-cli 3.8.1 signed in. To produce your own, run Splinter locally with your Kiro login; it takes about five minutes.</p>
+      <h2 id="empty-h">Live runs are off on this deployment</h2>
+      <p class="muted">Inspect the three recorded Kiro comparisons below, or run a case locally with your own Kiro login. <a href="/docs#quick-start">Why live runs are off</a>.</p>
       <p class="actions"><a class="btn btn-primary" href="/docs#quick-start">Run it locally <span aria-hidden="true">→</span></a> <a class="btn btn-ghost" href="https://github.com/TheWeirdDee/splinter/tree/main/cases">Inspect the evidence files</a></p>
     </section>
 
@@ -87,6 +86,7 @@
         <h2 id="evidence-h">Recorded evidence</h2>
         <p class="muted">Real investigations against kiro-cli, each compared with the official MCP SDK client in paired runs. Calls are read from the probe server's own log, never from what the model says.</p>
       </div>
+      <div id="evidence-summary" class="ev-summary" aria-live="polite"></div>
       <div id="evidence-list" class="evidence-list"><p class="muted">Loading recorded evidence…</p></div>
       <div id="crew-record"></div>
     </section>

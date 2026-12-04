@@ -63,6 +63,15 @@
     try { const r = await fetch('/api/evidence'); if (!r.ok) throw new Error(); data = await r.json(); }
     catch { list.replaceChildren(el('p', { class: 'muted', text: 'Recorded evidence could not be loaded. The files are in the repository under cases/ and evidence/.' })); return; }
     list.replaceChildren();
+    const sum = $('evidence-summary'); sum.replaceChildren();
+    if (data.cases.length) {
+      const reported = data.cases.filter((c) => c.issue).length;
+      const pairs = data.cases.reduce((n, c) => n + c.pairs.length, 0);
+      const same = data.cases.every((c) => c.kiroCli === data.cases[0].kiroCli);
+      const stat = (n, label) => el('div', { class: 'ev-stat' }, el('strong', { text: n }), el('span', { text: label }));
+      sum.append(stat(String(data.cases.length), `investigations on ${same ? data.cases[0].kiroCli : 'real kiro-cli'}`), stat(String(reported), 'publicly reported Kiro issues re-run'), stat(String(pairs), 'paired runs, all calls from the server log'), stat(data.cases.every((c) => c.state === 'completed_no_divergence') ? 'No divergence' : 'Mixed', 'in every investigation'));
+      if (data.crew) sum.append(stat('1', 'validated Kiro Crew proposal'));
+    }
     if (!data.cases.length) list.append(el('p', { class: 'muted', text: 'No recorded evidence is published yet.' }));
     for (const c of data.cases) {
       let [label, meaning] = OUTCOME[c.state] ?? [c.state, ''];

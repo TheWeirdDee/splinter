@@ -368,6 +368,11 @@ function serveStatic(req, res, url) {
   res.writeHead(status, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': ext === '.html' ? 'no-cache' : immutable ? 'public, max-age=86400' : 'public, max-age=3600', ...SECURITY });
   if (req.method === 'HEAD') return res.end();
   let content=readFileSync(target);
+  // /evidence is the judge-facing page: same workspace file, its own title, canonical, social URL and indexing.
+  if(url.pathname==='/evidence' && status===200) content=Buffer.from(content.toString('utf8')
+    .replace(/<title>[^<]*<\/title>/,'<title>Recorded evidence: Splinter on real Kiro CLI</title>')
+    .replace('<meta name="robots" content="noindex">','<meta name="robots" content="index, follow">\n<link rel="canonical" href="/evidence">')
+    .replace('<meta property="og:url" content="/investigate">','<meta property="og:url" content="/evidence">'));
   if(ext==='.html') content=Buffer.from(content.toString('utf8')
     .replace(/(href|src)="(\/assets\/[^"?]+\.(?:css|js))"/g, (_, attr, path) => `${attr}="${path}?v=${ASSET_VERSION}"`)
     .replace(/<link rel="canonical" href="([^"]+)">/g,(_,path)=>config.publicUrl ? `<link rel="canonical" href="${config.publicUrl}${path}">` : '')

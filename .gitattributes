@@ -4,3 +4,6 @@
 *.woff2 binary
 *.mp4 binary
 *.webm binary
+
+# Third-party bundles are not counted as project code in GitHub language statistics.
+web/assets/vendor/** linguist-vendored
