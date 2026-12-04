@@ -118,8 +118,12 @@ const publicRun = (run) => ({
 
 // ---------- readiness (cached; never exposes account details) ----------
 let readyCache = { at: 0, value: null };
+let lastPassingReady = null;
 async function readiness() {
   if (Date.now() - readyCache.at < 15000 && readyCache.value) return { ...readyCache.value, busy: active.size >= config.maxActive };
+  // While a run is using Kiro, reuse the last passing preflight instead of starting a second kiro-cli process: two
+  // processes refreshing the same sign-in at once can get the session revoked.
+  if (active.size > 0 && lastPassingReady) return { ...lastPassingReady, busy: active.size >= config.maxActive };
   const out = { kiro: { installed: false, version: null }, crew: { reachable: false }, cases: hostedCases().length, busy: active.size >= config.maxActive };
   try {
     const { stdout } = await pexec(config.kiroBin, ['--version'], { timeout: 10_000 });
@@ -140,6 +144,7 @@ async function readiness() {
   // Cache only a passing preflight, so a transient failure never locks visitors out for the cache window.
   const passing = out.platformSupported && out.kiro.installed && out.kiro.authenticated && out.kiro.capable;
   readyCache = passing ? { at: Date.now(), value: out } : { at: 0, value: null };
+  if (passing) lastPassingReady = out;
   return out;
 }
 
