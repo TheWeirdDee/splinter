@@ -456,6 +456,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv
   store.prune(config.retentionDays * 86_400_000);
   setInterval(() => store.prune(config.retentionDays * 86_400_000), 3_600_000).unref();
   createApp().listen(config.port, config.host, () => {
-    console.log(JSON.stringify({ level: 'info', msg: 'splinter listening', port: config.port, cases: hostedCases().map((c) => c.id) }));
+    const cg = (f) => { try { return readFileSync(f, 'utf8').trim(); } catch { return null; } };
+    // Container limits decide how many kiro-cli processes the host can carry; logged so an operator can size SPLINTER_MAX_ACTIVE.
+    const limits = { memMax: cg('/sys/fs/cgroup/memory.max'), cpuMax: cg('/sys/fs/cgroup/cpu.max'), cpus: os.availableParallelism(), totalMemMb: Math.round(os.totalmem() / 1048576) };
+    console.log(JSON.stringify({ level: 'info', msg: 'splinter listening', port: config.port, cases: hostedCases().map((c) => c.id), limits }));
   });
 }
