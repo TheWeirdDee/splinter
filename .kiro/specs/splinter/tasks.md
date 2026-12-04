@@ -1,0 +1,47 @@
+# Tasks: Splinter
+
+Checked tasks are implemented and covered by `npm test` or recorded evidence. Unchecked tasks are open.
+See `requirements.md` for the provenance note.
+
+- [x] 1. Case format, validation, digests and predicate hash (`engine/case.mjs`)
+  - _Requirements: 2.5, 6.3_
+- [x] 2. Probe server that logs every JSON-RPC request with client attribution, legacy and stateless protocols
+  - _Requirements: 1.1, 1.2, 1.3_
+- [x] 3. Reference client on the official MCP TypeScript SDK, pinned to the modern protocol
+  - _Requirements: 2.1_
+- [x] 4. Kiro CLI adapter: temporary workspace, probe agent, sentinel server, outcome classification
+  - _Requirements: 1.4, 2.1, 2.2, 2.3_
+- [x] 5. Tri-state predicate and pair combination; mixed results are unresolved
+  - _Requirements: 2.3, 2.4_
+- [x] 6. Units, removals and delta debugging with single-removal neighbour checks
+  - _Requirements: 4.1, 4.2, 4.3_
+- [x] 7. Crew task, tool-free reducer agent with explicit `fs_read` deny, untrusted proposal parsing
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5_
+- [x] 8. Export, secret scan and clean-room verification; verified-only download
+  - _Requirements: 5.1, 5.2, 5.3, 5.4_
+- [x] 9. HTTP API, single-writer store, SSE, rate limits, public/local modes
+  - _Requirements: 6.2, 6.4_
+- [x] 10. Workspace UI with live progress and recorded evidence view
+  - _Requirements: 6.5, 7.3_
+- [x] 11. Record real evidence for three cases (two from reported Kiro issues) and one real Crew proposal
+  - _Requirements: 7.1, 7.2_
+- [x] 12. Host the evidenced cases on the public deployment
+  - [x] 12.1 Mark the three evidenced cases `hosted: true`; test that only evidenced cases are hosted
+  - [x] 12.2 Device-flow sign-in helper (`splinter-kiro-login`) and session persistence on `/data`
+  - [x] 12.3 Readiness retries once and caches only a passing preflight; workspace re-checks every 15 s
+  - [x] 12.4 Copy across README, docs, landing page and workspace matches what the public site does
+  - _Requirements: 6.1, 6.3, 6.5, 6.6, 7.3_
+- [x] 13. Development agent with hooks: repo state on spawn, evidence guard on write/shell, checks and tests on stop
+  - Verified against real kiro-cli 3.8.1: both guards blocked an attempted evidence overwrite.
+  - _Requirements: 7.4_
+- [ ] 14. A hosted case whose failure reproduces in the current kiro-cli, so public visitors see reduction, Crew and
+  export end to end. (`nested-schema` was tried on 4 Dec 2026: Kiro timed out in every pair, `inconclusive`.)
+  - _Requirements: 3, 4, 5, 6_
+- [ ] 15. Kiro Crew gateway on the hosted deployment (today Crew takes part only in local runs)
+  - _Requirements: 3.1_
+- [ ] 16. Hosted-proof scope of the release gate (`SPLINTER_RELEASE_HOSTED=1`: verified export per hosted case)
+  - _Requirements: 5.3, 7.2_
+- [ ] 17. Kiro IDE observation path (a real IDE run, never CLI relabelled as IDE)
+  - _Requirements: 1_
+- [ ] 18. Independent review of browser/screen-reader accessibility and native Crew app installation
+  - _Requirements: 6.5_

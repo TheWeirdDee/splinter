@@ -128,6 +128,33 @@
     $('timeline').append(li);
   }
 
+  const preflightOk = r => !!(r && r.platformSupported && r.kiro?.installed && r.kiro?.authenticated && r.kiro?.capable);
+  let preflightTimer = null;
+  // A transient preflight failure must not leave the Run button off until a reload.
+  function recheckPreflight() {
+    clearTimeout(preflightTimer);
+    preflightTimer = setTimeout(async () => {
+      let r = null;
+      try { const res = await apiFetch('/api/ready'); r = res.ok ? await res.json() : null; } catch {}
+      if (!preflightOk(r)) return recheckPreflight();
+      readiness = r;
+      if ($('run-btn').textContent !== 'Running…') { $('run-btn').disabled = !kase; notice(''); }
+    }, 15000);
+  }
+
+  function renderCaseFacts() {
+    document.title = `${kase.title} · Splinter`;
+    $('case-title').textContent = kase.title;
+    $('case-summary').textContent = kase.summary;
+    const facts = [
+      ['Tool under test', kase.target], ['Control tool', kase.control], ['Tools in the case', String(kase.tools)],
+      ['Removable units', String(kase.units)], ['Transport', kase.transport], ['Provenance', kase.provenance.kind.replace(/_/g, ' ')],
+      ['Predicate', kase.predicateHash.slice(0, 16) + '…'],
+    ];
+    $('case-facts').replaceChildren();
+    for (const [k, v] of facts) $('case-facts').append(el('dt', { text: k }), el('dd', { text: v }));
+  }
+
   async function loadCase() {
     cases = [];
     let ready = null;
@@ -136,7 +163,7 @@
       if (!c.ok) throw new Error();
       cases = (await c.json()).cases;
       ready = r.ok ? await r.json() : null; readiness = ready;
-      $('hosted-note').textContent = ready?.mode === 'local' ? 'Local execution uses your Kiro account. Review the case and tool calls before starting.' : 'Public execution runs server-approved cases only.';
+      $('hosted-note').textContent = ready?.mode === 'local' ? 'Local execution uses your Kiro account. Review the case and tool calls before starting.' : 'Runs real kiro-cli on this server against the official MCP SDK client: three paired runs, usually 2 to 4 minutes. These cases are expected to end in "No divergence" (Kiro 3.8.1 calls the tool), so reduction, Kiro Crew and the ZIP export are skipped; they run only when a failure reproduces. Only server-approved cases can run here.';
       // The operator token only exists for a local server bound beyond loopback; public visitors never need it.
       $('token-panel').classList.toggle('hidden', ready?.mode !== 'local');
       const selector = $('case-select'); selector.replaceChildren();
@@ -155,19 +182,14 @@
     $('ws-kicker').textContent = 'Investigation';
     $('case-panel').classList.remove('hidden');
     renderCrewReady(ready);
-    document.title = `${kase.title} · Splinter`;
-    $('case-title').textContent = kase.title;
-    $('case-summary').textContent = kase.summary;
-    $('case-facts').replaceChildren();
-    const facts = [
-      ['Tool under test', kase.target], ['Control tool', kase.control], ['Tools in the case', String(kase.tools)],
-      ['Removable units', String(kase.units)], ['Transport', kase.transport], ['Provenance', kase.provenance.kind.replace(/_/g, ' ')],
-      ['Predicate', kase.predicateHash.slice(0, 16) + '…'],
-    ];
-    for (const [k, v] of facts) $('case-facts').append(el('dt', { text: k }), el('dd', { text: v }));
+    renderCaseFacts();
     const btn = $('run-btn');
-    if (!ready || !ready.platformSupported || !ready.kiro.installed || !ready.kiro.authenticated || !ready.kiro.capable) {
-      btn.disabled = true; notice('Kiro preflight is incomplete: check the supported platform, CLI authentication and harness flags. Earlier runs remain viewable.');
+    if (!preflightOk(ready)) {
+      btn.disabled = true;
+      notice(ready?.mode === 'local'
+        ? 'Kiro preflight is incomplete: check the supported platform, CLI authentication (kiro-cli login) and harness flags. Earlier runs remain viewable.'
+        : 'Live runs are paused: the server could not confirm its Kiro sign-in. This page checks again every 15 seconds. The recorded evidence below is unaffected.');
+      recheckPreflight();
     } else if (ready && ready.busy) {
       notice('Another investigation is running. Starting now will open it so you can watch it live.');
       btn.disabled = false;
@@ -421,9 +443,8 @@
     await loadCase();
     $('run-btn').addEventListener('click', () => start());
     $('case-select').addEventListener('change', async (e) => {
-      kase=cases.find(c=>c.id===e.target.value); if (!kase) return;
-      $('case-title').textContent=kase.title; $('case-summary').textContent=kase.summary;
-      $('case-facts').replaceChildren(el('dt',{text:'Target'}),el('dd',{text:kase.target}),el('dt',{text:'Control'}),el('dd',{text:kase.control}));
+      const next=cases.find(c=>c.id===e.target.value); if (!next) return;
+      kase=next; renderCaseFacts();
     });
     $('token-form').addEventListener('submit', async e => { e.preventDefault(); apiToken=$('api-token').value; $('api-token').value=''; await loadCase(); await historyList(); });
     for (const action of ['cancel','pause','resume','rerun']) $(action+'-btn').addEventListener('click', async () => {

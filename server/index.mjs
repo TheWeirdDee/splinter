@@ -128,13 +128,18 @@ async function readiness() {
   out.mode = config.mode; out.retentionDays = config.retentionDays;
   out.kiro.authenticated = false; out.kiro.capable = false;
   if (out.kiro.installed && process.platform !== 'win32') {
-    try { await pexec(config.kiroBin, ['whoami'], { timeout: 10000 }); out.kiro.authenticated = true; } catch {}
+    // One retry: right after a run, a token refresh can make a single whoami slow or fail.
+    for (let attempt = 0; attempt < 2 && !out.kiro.authenticated; attempt++) {
+      try { await pexec(config.kiroBin, ['whoami'], { timeout: 20000 }); out.kiro.authenticated = true; } catch {}
+    }
     try { const {stdout} = await pexec(config.kiroBin, ['chat', '--help'], {timeout:10000}); out.kiro.capable = ['--no-interactive', '--output-format', '--agent', '--require-mcp-startup'].every(f => stdout.includes(f)); } catch {}
   }
   out.platformSupported = process.platform !== 'win32';
   // The dashboard link is a loopback address of the operator's own gateway, so only a local server reveals it.
   out.crew = { reachable: (await crewHealth()).reachable, dashboard: config.mode === 'local' ? crewConfig().url : null };
-  readyCache = { at: Date.now(), value: out };
+  // Cache only a passing preflight, so a transient failure never locks visitors out for the cache window.
+  const passing = out.platformSupported && out.kiro.installed && out.kiro.authenticated && out.kiro.capable;
+  readyCache = passing ? { at: Date.now(), value: out } : { at: 0, value: null };
   return out;
 }
 

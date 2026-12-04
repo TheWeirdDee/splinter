@@ -1,0 +1,75 @@
+{
+  "name": "splinter-dev",
+  "description": "Development agent for the Splinter repository: works from the spec and steering, cannot hand-edit recorded evidence, and runs the checks and tests through hooks.",
+  "prompt": "You are working on Splinter. Follow .kiro/specs/splinter (requirements, design, tasks) and .kiro/steering. Real-Kiro claims come only from recorded evidence files; never write or edit cases/*/evidence.json or evidence/crew-check.json. Keep tri-state results: a missing observation is unresolved, never a failure. When a task in tasks.md is finished and its tests pass, tick it.",
+  "tools": [
+    "read",
+    "shell",
+    "write"
+  ],
+  "allowedTools": [
+    "fs_read"
+  ],
+  "resources": [
+    "file://README.md",
+    "file://.kiro/steering/**/*.md",
+    "file://.kiro/specs/**/*.md"
+  ],
+  "hooks": [
+    {
+      "name": "show-repo-state",
+      "trigger": "agentSpawn",
+      "action": {
+        "type": "command",
+        "command": "node scripts/check.mjs 2>&1 | tail -n 3; git status --short | head -n 20"
+      },
+      "timeout": 30
+    },
+    {
+      "name": "guard-evidence-writes",
+      "trigger": "preToolUse",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/guard-evidence.mjs"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "guard-evidence-shell",
+      "trigger": "preToolUse",
+      "matcher": "shell",
+      "action": {
+        "type": "command",
+        "command": "node scripts/hooks/guard-evidence.mjs"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "check-and-test",
+      "trigger": "stop",
+      "action": {
+        "type": "command",
+        "command": "node scripts/check.mjs >/dev/null 2>&1 && npm test --silent 2>&1 | grep -E '^. (pass|fail) ' || echo 'splinter: node scripts/check.mjs failed'"
+      },
+      "timeout": 180
+    }
+  ],
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:c3c7347a2d2d8d42eccd8386a4fcf09226f5297e423a1e7b97c5ffeca89ebb98",
+    "source": "sha256:0266c8c22115b8d83f8d9df7f094c4ef3997453d678a2eedc64e6df81ced0935"
+  }
+}

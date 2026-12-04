@@ -117,7 +117,7 @@ docker run -p 8080:8080 -v splinter-data:/data splinter
 docker exec -it <container> splinter-kiro-login   # once: device-flow sign-in, kept on the volume
 ```
 
-The public deployment runs this image on Railway in `SPLINTER_MODE=public`: only cases marked `"hosted": true` can run, and history, deletion and run controls are disabled. A container can't open a browser, so sign Kiro in once with `railway ssh` → `splinter-kiro-login` (device flow: approve a code from any device). The session is kept on the `/data` volume; runs spend that account's credits. `KIRO_API_KEY` from the host's secret store also works on plans that issue one. Full configuration is in the [docs](https://splinter-production-79c2f415.up.railway.app/docs#configuration) and [`.env.example`](.env.example).
+The public deployment runs this image on Railway in `SPLINTER_MODE=public`: only cases marked `"hosted": true` can run, and history, deletion and run controls are disabled. A container can't open a browser, so sign Kiro in once with `railway ssh` → `splinter-kiro-login` (device flow: approve a code from any device). The session is kept on the `/data` volume; runs spend that account's credits. Without SSH, sign in once on any machine with a dedicated `HOME`, then set `KIRO_AUTH_SEED` to `gzip -c ~/.local/share/kiro-cli/data.sqlite3 | base64 -w0` from that login; the entrypoint applies it once and Splinter never sees the variable. Remove it after the first start. `KIRO_API_KEY` from the host's secret store also works on plans that issue one. Full configuration is in the [docs](https://splinter-production-79c2f415.up.railway.app/docs#configuration) and [`.env.example`](.env.example).
 
 ## Verify it yourself
 
@@ -146,7 +146,7 @@ cases/             case definitions (case.json, spec.json) and recorded evidence
 evidence/          recorded Kiro Crew check
 export-template/   pinned standalone runner shipped inside reproduction ZIPs
 scripts/           import, probes, evidence recording and release gate
-.kiro/             Crew reducer agent and steering rules
+.kiro/             spec, Crew reducer agent, development agent with hooks, steering rules
 app.json, ui/      Kiro Crew app manifest and UI
 ```
 
@@ -156,7 +156,12 @@ Splinter is a tool *for* Kiro and cannot do its job without it:
 
 - **Kiro CLI is the client under test.** Every investigation runs real `kiro-cli` headless. Without a signed-in Kiro CLI the readiness check fails and nothing runs; there is no substitute client.
 - **Kiro Crew makes the first cut.** During reduction a tool-free Crew sub-agent (`splinter-reducer`) proposes what to remove first, and Splinter validates it. In the local workspace, **Open Kiro Crew to approve** takes you to the dashboard: approve the task, or turn on **Trust** for that session once so later tasks start on their own.
-- **Kiro configuration ships in the repo.** `.kiro/agents/splinter-reducer.json` defines the Crew agent and `.kiro/steering/evidence.md` the evidence rules; `app.json` and `ui/` package Splinter as a Kiro Crew app.
+- **Kiro configuration ships in the repo.**
+  - **Spec:** `.kiro/specs/splinter/` (requirements in EARS form, design mapped to the code, tasks with open items left unchecked). It was written on 4 December 2026 from the private PRD that drove the build, as the working spec for further development; the PRD itself stays out of the repo.
+  - **Agents:** `splinter-reducer.json` is the tool-free Crew agent used at run time. `splinter-dev.json` is the development agent: `kiro-cli chat --v3 --agent splinter-dev`.
+  - **Hooks** (on `splinter-dev`): `agentSpawn` puts the case/check summary and `git status` into context; two `preToolUse` hooks (`write`, `shell`) run [`scripts/hooks/guard-evidence.mjs`](scripts/hooks/guard-evidence.mjs) and block any hand edit of recorded evidence; `stop` runs the checks and tests after each turn. Both guards were exercised against real kiro-cli 3.8.1, which reported the write as blocked by the hook.
+  - **Steering:** `.kiro/steering/evidence.md` (always included).
+  - `app.json` and `ui/` package Splinter as a Kiro Crew app.
 
 Without a signed-in Kiro CLI, Splinter can only show pages and the evidence Kiro already produced.
 

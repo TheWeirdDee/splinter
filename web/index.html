@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Splinter: find the case inside the MCP failure</title>
-<meta name="description" content="Splinter compares the official MCP SDK client with Kiro CLI on the same server and reads every call from the server log. Recorded on kiro-cli 3.8.1: three investigations, two from reported Kiro issues, no divergence; one validated Kiro Crew proposal.">
+<meta name="description" content="Splinter compares the official MCP SDK client with Kiro CLI on the same server and reads every call from the server log. Try it live in the browser against real kiro-cli 3.8.1, or read the recorded evidence: three investigations, two from reported Kiro issues, no divergence; one validated Kiro Crew proposal.">
 <link rel="canonical" href="/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Splinter: find the case inside the failure">
-<meta property="og:description" content="Compare the official MCP SDK client with Kiro CLI on the same server, from the server log. Recorded on kiro-cli 3.8.1: three investigations with no divergence and a validated Kiro Crew proposal. Run it locally to investigate your own server.">
+<meta property="og:description" content="Compare the official MCP SDK client with Kiro CLI on the same server, from the server log. Run a case live against real kiro-cli 3.8.1 in your browser, read three recorded investigations and a validated Kiro Crew proposal, or run it locally on your own server.">
 <meta property="og:url" content="/">
 
 <meta property="og:image" content="/assets/og.png">
@@ -48,7 +48,7 @@
       <a href="/docs">Docs</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <a class="btn btn-light btn-sm header-cta" href="/evidence">See the evidence <span aria-hidden="true">→</span></a>
+    <a class="btn btn-light btn-sm header-cta" href="/investigate">Try it live <span aria-hidden="true">→</span></a>
   </div>
 </header>
 
@@ -77,10 +77,10 @@
       </h1>
       <p class="lede" data-intro>When an MCP tool works in one client and <b class="em">Kiro</b> never calls it, Splinter tests smaller tool-definition cases against an observed non-call, checks fresh runs, and offers a package only after its own verification passes.</p>
       <div class="ctas" data-intro>
-        <a class="btn btn-light magnetic" href="/evidence">View recorded evidence <span aria-hidden="true">→</span></a>
-        <a class="btn btn-dark magnetic" href="/docs#run-locally">Run it locally</a>
+        <a class="btn btn-light magnetic" href="/investigate">Try it live <span aria-hidden="true">→</span></a>
+        <a class="btn btn-dark magnetic" href="/evidence">View recorded evidence</a>
       </div>
-      <p class="fine" data-intro>Verified on kiro-cli 3.8.1 · 3 recorded investigations · 1 validated Kiro Crew proposal · MIT</p>
+      <p class="fine" data-intro>Runs live on kiro-cli 3.8.1 · no sign-up · 3 recorded investigations · 1 validated Kiro Crew proposal · MIT</p>
     </div>
 
     <div class="sticky" aria-hidden="true">
@@ -354,7 +354,7 @@
       </details>
       <details data-faq>
         <summary>Can I point the hosted app at my own server?</summary>
-        <p>No. The hosted app runs one approved case and accepts nothing but its ID, so nothing you type is executed. To investigate an owned integration, review and import a local case; use the reviewed local import command in the repository README. Both clients currently observe a stdio bridge to the original integration. Run Splinter locally; the <a href="/docs#run-locally">docs</a> walk through it.</p>
+        <p>No. The hosted app runs three approved cases and accepts nothing but a case ID, so nothing you type is executed. To investigate an owned integration, review and import a local case; use the reviewed local import command in the repository README. Both clients currently observe a stdio bridge to the original integration. Run Splinter locally; the <a href="/docs#run-locally">docs</a> walk through it.</p>
       </details>
       <details data-faq>
         <summary>What does Kiro Crew do here?</summary>
@@ -374,12 +374,12 @@
   <!-- ================= FINAL CTA ================= -->
   <section class="final" aria-labelledby="final-h" data-ghosts="final">
     <div class="wrap">
-      <p class="hand final-note" data-reveal>five minutes, locally</p>
+      <p class="hand final-note" data-reveal>no install, no sign-up</p>
       <h2 id="final-h">Got a tool Kiro <span class="hl"><span class="hl-bg" aria-hidden="true"></span><span class="hl-text">won't call?</span></span></h2>
-      <p class="sub" data-reveal>See what Splinter recorded against real Kiro, then point it at your own server on your machine.</p>
+      <p class="sub" data-reveal>Run a case live against real Kiro in your browser, then point Splinter at your own server on your machine.</p>
       <div class="ctas" data-reveal>
-        <a class="btn btn-light magnetic" href="/evidence">View recorded evidence <span aria-hidden="true">→</span></a>
-        <a class="btn btn-dark magnetic" href="/docs#run-locally">Run it locally</a>
+        <a class="btn btn-light magnetic" href="/investigate">Try it live <span aria-hidden="true">→</span></a>
+        <a class="btn btn-dark magnetic" href="/evidence">View recorded evidence</a>
       </div>
     </div>
   </section>

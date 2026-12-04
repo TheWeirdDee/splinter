@@ -120,7 +120,7 @@
       <h2>Quick start</h2>
       <div class="callout">
         <p class="callout-title">Try it without installing anything</p>
-        <p>The <a href="/investigate">public workspace</a> runs the three recorded cases live against real <code>kiro-cli 3.8.1</code> on the server. No account is needed: the operator's Kiro account pays for the runs. One investigation runs at a time and each address can start a few per hour; a second visitor pressing Run watches the same run. To investigate your own MCP server, run Splinter locally with your own Kiro login.</p>
+        <p>The <a href="/investigate">public workspace</a> runs the three recorded cases live against real <code>kiro-cli 3.8.1</code> on the server. No account is needed: the operator's Kiro account pays for the runs. One investigation runs at a time and each address can start a few per hour; a second visitor pressing Run watches the same run. The hosted server has no Kiro Crew gateway, so a hosted run that reproduced a failure would reduce without a Crew proposal and record that; the three hosted cases end at no divergence, so reduction, Crew and export are not reached. To investigate your own MCP server, or to see Crew take part, run Splinter locally with your own Kiro login.</p>
       </div>
       <h3>Five-minute local run</h3>
       <ol class="doc-steps">
@@ -404,7 +404,7 @@ node reproduce.mjs --json            # machine-readable summary</code></pre></di
           <thead><tr><th scope="col">Route</th><th scope="col">Returns</th></tr></thead>
           <tbody>
             <tr><td><code>GET /api/health</code></td><td><code>{ ok, version }</code></td></tr>
-            <tr><td><code>GET /api/ready</code></td><td>Kiro CLI installed and version, Crew reachable, number of hosted cases, whether the runner is busy. Cached for 60 seconds.</td></tr>
+            <tr><td><code>GET /api/ready</code></td><td>Kiro CLI installed and version, Crew reachable, number of hosted cases, whether the runner is busy. Only a passing check is cached, for 15 seconds.</td></tr>
             <tr><td><code>GET /api/cases</code></td><td>Hosted cases: id, version, title, summary, provenance, transport, target, control, tool and unit counts, budget, predicate hash.</td></tr>
             <tr><td><code>POST /api/runs</code></td><td>Start or join a run. <code>202</code> with <code>{ run, reused: false }</code>, or <code>200</code> with <code>reused: true</code>.</td></tr>
             <tr><td><code>GET /api/runs/&lt;id&gt;</code></td><td><code>{ run, active }</code>: state, message, event sequence, result and artifact summary.</td></tr>
