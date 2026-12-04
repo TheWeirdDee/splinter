@@ -16,7 +16,7 @@
     "maxTrials": 20,
     "exploreRepetitions": 1,
     "verifyRepetitions": 3,
-    "perProbeMs": 60000
+    "perProbeMs": 120000
   },
   "hosted": true
 }
