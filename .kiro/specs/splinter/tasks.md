@@ -30,6 +30,10 @@ See `requirements.md` for the provenance note.
   - [x] 12.2 Device-flow sign-in helper (`splinter-kiro-login`) and session persistence on `/data`
   - [x] 12.3 Readiness retries once and caches only a passing preflight; workspace re-checks every 15 s
   - [x] 12.4 Copy across README, docs, landing page and workspace matches what the public site does
+  - [x] 12.5 Account refusals seen in real runs pause runs, notify visitors and the operator (`SPLINTER_ALERT_WEBHOOK`)
+  - [x] 12.6 Session test: a second sign-in on the same account leaves the hosted session working, even in parallel use
+  - On 4 Dec 2026 ~18:20 the hosted session stopped passing whoami during a Kiro service error (ModelRegistryUnavailable
+    locally at the same time). Recovered at 18:29 by seeding a fresh device-flow session through KIRO_AUTH_SEED.
   - _Requirements: 6.1, 6.3, 6.5, 6.6, 7.3_
 - [x] 13. Development agent with hooks: repo state on spawn, evidence guard on write/shell, checks and tests on stop
   - Verified against real kiro-cli 3.8.1: both guards blocked an attempted evidence overwrite.
@@ -42,10 +46,15 @@ See `requirements.md` for the provenance note.
     demand and the model must retype the exact ID, but called in others: flaky, so not a reproducible divergence.
   - _Requirements: 3, 4, 5, 6_
 - [ ] 15. Kiro Crew gateway on the hosted deployment (today Crew takes part only in local runs)
+  - Blocked by the host size: the Railway container has 1 GB of memory and 2 vCPUs; the Crew gateway plus a sub-agent
+    needs at least 1 GB beyond a running investigation. Three investigations at once also timed out inside Kiro there.
   - _Requirements: 3.1_
 - [ ] 16. Hosted-proof scope of the release gate (`SPLINTER_RELEASE_HOSTED=1`: verified export per hosted case)
   - _Requirements: 5.3, 7.2_
 - [ ] 17. Kiro IDE observation path (a real IDE run, never CLI relabelled as IDE)
   - _Requirements: 1_
 - [ ] 18. Independent review of browser/screen-reader accessibility and native Crew app installation
+  - Automated part done on 4 Dec 2026: axe-core 4.14 (WCAG 2.0/2.1/2.2 A and AA plus best practice) found 0 violations on
+    the home, workspace, evidence, docs and run pages, dark and light, at 1440 px and 390 px; a real-keyboard pass reached
+    every control in order with a visible focus style. Still open: a person testing with a screen reader.
   - _Requirements: 6.5_
