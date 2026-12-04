@@ -77,9 +77,9 @@
       let [label, meaning] = OUTCOME[c.state] ?? [c.state, ''];
       if (!c.issue && c.state === 'completed_no_divergence') meaning = 'Kiro called the tool in every paired run, exactly like the reference client. This lab case confirms the harness end to end.';
       if (c.issue && c.state === 'completed_no_divergence' && c.reportedOn) {
-        meaning = /IDE/.test(c.reportedOn)
-          ? `The CLI probe did not reproduce the behaviour reported against ${c.reportedOn}: ${c.kiroCli} called the tool in every paired run. The IDE was not tested.`
-          : `${c.kiroCli} did not reproduce the behaviour reported against ${c.reportedOn}: Kiro called the tool in every paired run.`;
+        if (!/IDE/.test(c.reportedOn)) meaning = `${c.kiroCli} did not reproduce the behaviour reported against ${c.reportedOn}: Kiro called the tool in every paired run.`;
+        else if (c.ide && c.ide.verdict === 'no_divergence') meaning = `Not reproduced on either surface: Kiro IDE ${c.ide.ideVersion} and ${c.kiroCli} both called the tool in every paired run. The issue was reported against ${c.reportedOn}.`;
+        else meaning = `The CLI probe did not reproduce the behaviour reported against ${c.reportedOn}: ${c.kiroCli} called the tool in every paired run. The IDE was not tested.`;
       }
       const card = el('article', { class: 'ev-card' });
       const top = el('div', { class: 'ev-top' }, el('h3', { text: c.title }), el('span', { class: `pill ${c.state === 'completed_reproduced' ? 'pill-ember' : 'pill-citron'}`, text: label }));
@@ -92,6 +92,7 @@
       const add = (k, v) => facts.append(el('dt', { text: k }), el('dd', { text: v }));
       if (c.reportedOn) add('Reported on', c.reportedOn);
       add('Tested on', `${c.kiroCli} (${c.kiroClient}), headless on Linux`);
+      if (c.ide) add('Also tested on', `Kiro IDE ${c.ide.ideVersion} on ${c.ide.os}: ${c.ide.pairs.filter((p) => (p.kiroCalls ?? []).includes(c.target)).length} of ${c.ide.pairs.length} runs called ${c.target} (prompt pasted by hand into new IDE chats; calls read from the server log)`);
       add('Predicate', `Reference calls ${c.target}; Kiro calls ${c.control} but never ${c.target}`);
       add('Model', c.model);
       add('Protocol', c.protocolVersion ?? 'not recorded');
@@ -104,7 +105,7 @@
       for (const p of c.pairs) body.append(el('tr', {}, el('td', { text: `#${p.rep}` }), el('td', { text: p.referenceCalled ? 'yes' : 'no' }), el('td', { text: (p.kiroCalls ?? []).join(', ') || 'nothing' })));
       table.append(body);
       card.append(el('div', { class: 'scroll-x', role: 'region', 'aria-label': `${c.title} paired runs`, tabindex: '0' }, table));
-      card.append(el('p', { class: 'small ev-links' }, el('a', { href: GH + c.file, text: 'Evidence file' }), document.createTextNode(' · run '), el('code', { text: c.runId.slice(0, 8) })));
+      card.append(el('p', { class: 'small ev-links' }, el('a', { href: GH + c.file, text: 'Evidence file' }), document.createTextNode(' · run '), el('code', { text: c.runId.slice(0, 8) }), ...(c.ide ? [document.createTextNode(' · '), el('a', { href: GH + c.ide.file, text: 'IDE evidence' })] : [])));
       list.append(card);
     }
     const crew = $('crew-record');

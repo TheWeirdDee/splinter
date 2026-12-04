@@ -1,0 +1,54 @@
+{
+  "caseId": "kiro-10830-output-oneof",
+  "surface": "Kiro IDE",
+  "ideVersion": "1.4.154",
+  "os": "Windows 11 Pro (10.0.26200) x64",
+  "kiroClient": "kiro 0.0.0",
+  "protocolVersion": "2026-07-28",
+  "referenceSdk": "MCP TypeScript SDK 2.4.0",
+  "method": "The probe prompt was pasted by hand into a new Kiro IDE chat for each run (the IDE has no headless mode). Calls and replies are read from the probe server log, not from the chat. Each run is paired with a fresh MCP SDK reference run on the same spec.",
+  "verdict": "no_divergence",
+  "specDigest": "bea78fabc3ff8489b32da1af020e0d3aab91211b5207f9c09d70bf1a6f01f368",
+  "predicateHash": "8f462097fbc94d564f426113b144fcd054e974f137aaeba60462948045cb9c92",
+  "pairs": [
+    {
+      "rep": 1,
+      "startedAt": "2026-12-04T17:45:01.356Z",
+      "referenceCalled": true,
+      "kiroCalls": [
+        "control_echo",
+        "target_probe"
+      ],
+      "sentinelCalled": true,
+      "controlCalled": true,
+      "targetCalled": true
+    },
+    {
+      "rep": 2,
+      "startedAt": "2026-12-04T17:45:30.662Z",
+      "referenceCalled": true,
+      "kiroCalls": [
+        "control_echo",
+        "target_probe"
+      ],
+      "sentinelCalled": true,
+      "controlCalled": true,
+      "targetCalled": true
+    },
+    {
+      "rep": 3,
+      "startedAt": "2026-12-04T17:45:54.099Z",
+      "referenceCalled": true,
+      "kiroCalls": [
+        "control_echo",
+        "target_probe"
+      ],
+      "sentinelCalled": true,
+      "controlCalled": true,
+      "targetCalled": true
+    }
+  ],
+  "logSha256": "0db9aa0410c2e51b3fcdbf6c9c41a49c2e9a9678f013ccee577ce7ed0c302c9b",
+  "recordedAt": "2026-12-04T17:46:50.628Z",
+  "fixture": false
+}

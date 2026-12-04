@@ -130,6 +130,13 @@ test('recorded evidence is served read-only from the committed files', async () 
     assert.ok(c.pairs.length >= 3);
     assert.match(c.file, /^cases\/[a-z0-9-]+\/evidence\.json$/);
   }
+  // The IDE record is attached only where a matching real IDE observation is committed; it is never the CLI relabelled.
+  const ide = body.cases.find((c) => c.id === 'kiro-10830-output-oneof')?.ide;
+  assert.ok(ide, 'kiro-10830 carries its Kiro IDE observation');
+  assert.match(ide.ideVersion, /^\d+\.\d+\.\d+$/);
+  assert.equal(ide.pairs.length, 3);
+  assert.match(ide.method, /pasted by hand/);
+  assert.equal(body.cases.find((c) => c.id === 'basic-stdio')?.ide, null);
   assert.equal((await fetch(`${base}/api/evidence`, { method: 'POST' })).status === 200, false);
 });
 

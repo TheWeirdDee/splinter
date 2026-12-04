@@ -95,13 +95,19 @@ function recordedEvidence() {
   const cases = listCases().flatMap((c) => {
     const e = readJson(join(c.dir, 'evidence.json'));
     if (!e || e.fixture !== false || e.specDigest !== c.specDigest || e.predicateHash !== c.predicateHash) return [];
+    // A real Kiro IDE observation of the same spec, recorded by scripts/record-ide-evidence.mjs, if there is one.
+    const ide = readJson(join(root, 'evidence', `kiro-ide-${c.id}.json`));
+    const ideRecord = ide && ide.fixture === false && ide.specDigest === c.specDigest && ide.predicateHash === c.predicateHash
+      ? { ideVersion: ide.ideVersion, os: ide.os, kiroClient: ide.kiroClient, verdict: ide.verdict, method: ide.method, recordedAt: ide.recordedAt,
+          pairs: ide.pairs.map((p) => ({ rep: p.rep, referenceCalled: p.referenceCalled, kiroCalls: p.kiroCalls })), file: `evidence/kiro-ide-${c.id}.json` }
+      : null;
     const issue = c.provenance.notes.match(/https:\/\/github\.com\/kirodotdev\/Kiro\/issues\/\d+/)?.[0] ?? null;
     return [{
       id: c.id, title: c.title, summary: c.summary, provenance: c.provenance.kind, reportedOn: c.provenance.reportedOn ?? null, issue, target: c.target, control: c.control,
       state: e.state, message: e.message, finishedAt: e.finishedAt, kiroCli: e.kiroCli, kiroClient: e.kiroClient, model: e.model,
       protocolVersion: e.protocolVersion, referenceSdk: e.referenceSdk, runId: e.runId, runSha256: e.runSha256,
       pairs: e.pairs.map((p) => ({ rep: p.rep, verdict: p.verdict, referenceCalled: p.referenceCalled, kiroCalls: p.kiroCalls })),
-      file: `cases/${c.id}/evidence.json`,
+      file: `cases/${c.id}/evidence.json`, ide: ideRecord,
     }];
   });
   const k = readJson(join(root, 'evidence', 'crew-check.json'));

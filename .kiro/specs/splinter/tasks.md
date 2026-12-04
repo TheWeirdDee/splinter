@@ -44,14 +44,24 @@ See `requirements.md` for the provenance note.
     `@`, a leading digit, unicode, emoji, realistic names of 64–128 characters, and hex, UUID and base64 suffixes were
     all called. Names of 100+ repeated characters (`yyyy…`) were missed in some runs, because kiro-cli loads schemas on
     demand and the model must retype the exact ID, but called in others: flaky, so not a reproducible divergence.
+  - Schema and metadata shapes screened on 4 Dec 2026 with paired probes (reference + kiro-cli 3.8.1): top-level
+    anyOf/oneOf/allOf in inputSchema, $ref/$defs, draft 2020-12 `$schema`, property keys with spaces or 78 characters,
+    union types, lookahead patterns, a required key with no property, destructiveHint, differing titles, a 24 KB
+    description, a 1,500-value enum, and 150 or 195 tools. Kiro called the target in every one. (A $ref hang during a
+    Kiro service outage did not reproduce in three reruns.)
   - _Requirements: 3, 4, 5, 6_
 - [ ] 15. Kiro Crew gateway on the hosted deployment (today Crew takes part only in local runs)
+  - Not planned for this deployment (operator decision, 4 Dec 2026: stay on the current Railway plan).
   - Blocked by the host size: the Railway container has 1 GB of memory and 2 vCPUs; the Crew gateway plus a sub-agent
     needs at least 1 GB beyond a running investigation. Three investigations at once also timed out inside Kiro there.
   - _Requirements: 3.1_
 - [ ] 16. Hosted-proof scope of the release gate (`SPLINTER_RELEASE_HOSTED=1`: verified export per hosted case)
   - _Requirements: 5.3, 7.2_
-- [ ] 17. Kiro IDE observation path (a real IDE run, never CLI relabelled as IDE)
+- [x] 17. Kiro IDE observation path (a real IDE run, never CLI relabelled as IDE)
+  - 4 Dec 2026: Kiro IDE 1.4.154 on Windows 11 called target_probe in 3/3 runs of kiro-10830-output-oneof, with the
+    same probe and sentinel servers; reference 3/3. The IDE has no headless mode, so the prompt is pasted by hand into a
+    new chat per run; `scripts/record-ide-evidence.mjs` reads the calls from the server log and refuses non-Kiro clients
+    or a changed spec. Record: `evidence/kiro-ide-kiro-10830-output-oneof.json` plus its raw log.
   - _Requirements: 1_
 - [ ] 18. Independent review of browser/screen-reader accessibility and native Crew app installation
   - Automated part done on 4 Dec 2026: axe-core 4.14 (WCAG 2.0/2.1/2.2 A and AA plus best practice) found 0 violations on

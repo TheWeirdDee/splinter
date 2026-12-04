@@ -40,7 +40,7 @@ All runs below used real `kiro-cli 3.8.1` (client `kiro 0.66.145`, MCP protocol 
 | Case | Source | Result | Evidence |
 |---|---|---|---|
 | Basic stdio compatibility | Splinter lab case | **No divergence.** Both clients called the target in 3/3 pairs. | [`evidence.json`](cases/basic-stdio/evidence.json) |
-| Root-level `oneOf` in `outputSchema` | [kirodotdev/Kiro#10830](https://github.com/kirodotdev/Kiro/issues/10830) | **Not reproduced in kiro-cli 3.8.1.** Kiro listed and called the tool in 3/3 pairs (the report was against the IDE). | [`evidence.json`](cases/kiro-10830-output-oneof/evidence.json) |
+| Root-level `oneOf` in `outputSchema` | [kirodotdev/Kiro#10830](https://github.com/kirodotdev/Kiro/issues/10830) | **Not reproduced in kiro-cli 3.8.1 or Kiro IDE 1.4.154.** The report was against IDE 1.0.309 on Windows 11. kiro-cli called the tool in 3/3 pairs; Kiro IDE 1.4.154 on Windows 11 called it in 3/3 runs (prompt pasted by hand into new IDE chats, calls read from the server log). | [`evidence.json`](cases/kiro-10830-output-oneof/evidence.json), [IDE](evidence/kiro-ide-kiro-10830-output-oneof.json) |
 | Long argument sent as a JSON string | [kirodotdev/Kiro#12581](https://github.com/kirodotdev/Kiro/issues/12581) | **Not reproduced in kiro-cli 3.8.1** on `qwen3-coder-next` (3/3 pairs) or in 5 extra probes on `qwen3-coder-next` and `minimax-m2.1` (the report was against kiro-cli 3.5.0). | [`evidence.json`](cases/kiro-12581-string-args/evidence.json) |
 | Kiro Crew proposal (separate check) | Real Crew task `76edf38479732366` | **Validated.** The `splinter-reducer` sub-agent returned a proposal that Splinter's parser accepted (0.03 credits). | [`crew-check.json`](evidence/crew-check.json) |
 
@@ -135,6 +135,7 @@ npm run check:release       # evidence for 3 cases (1 independently sourced) + a
 | `scripts/probe-case.mjs <case>` | One real Kiro probe of a case, no reference or reduction. |
 | `scripts/record-evidence.mjs --data <dir> --run <id>` | Writes `cases/<id>/evidence.json` from a finished real run. Refuses fixture clients, unresolved outcomes and cases changed since the run. |
 | `scripts/crew-check.mjs [case]` | Sends one real proposal task to a running Crew gateway and records the validated reply in `evidence/crew-check.json`. |
+| `scripts/record-ide-evidence.mjs --case <id> --workspace <dir> --ide-version <x.y.z>` | Records real Kiro IDE runs (prompt pasted into new IDE chats) from the probe server log, each paired with a fresh reference run, as `evidence/kiro-ide-<case>.json`. |
 
 CI runs the tests, checks and `npm audit` on every push. Integration tests replace Kiro with a labelled fixture (`test/fixtures/fake-kiro.mjs`); they prove the machinery, not Kiro's behaviour. Real-Kiro claims come only from the evidence files.
 
