@@ -43,6 +43,7 @@ export const config = {
   trustProxy: env.SPLINTER_TRUST_PROXY === '1',
   kiroBin: env.SPLINTER_KIRO_BIN || 'kiro-cli',
   kiroModel: env.SPLINTER_KIRO_MODEL || undefined,
+  alertWebhook: env.SPLINTER_ALERT_WEBHOOK || '',
 };
 
 if (!['local', 'public'].includes(config.mode)) throw new Error('SPLINTER_MODE must be local or public');
@@ -117,15 +118,43 @@ const publicRun = (run) => ({
 });
 
 // ---------- readiness (cached; never exposes account details) ----------
+// whoami only reads the stored sign-in; it keeps passing after the account loses model access. Real runs are the
+// ground truth, so an account refusal seen in a run marks the account as failing until a later run gets through.
+const ACCOUNT_HOLD_MS = 5 * 60_000;
 let readyCache = { at: 0, value: null };
+let kiroAccount = { ok: true, since: null, reason: null };
+export function noteKiroOutcome(r) {
+  if (r?.status === 'auth_unavailable') {
+    const first = kiroAccount.ok;
+    kiroAccount = { ok: false, since: new Date().toISOString(), reason: String(r.reason ?? 'account error').slice(0, 120) };
+    readyCache = { at: 0, value: null };
+    if (first) {
+      console.error(JSON.stringify({ level: 'error', msg: 'kiro account refused', reason: kiroAccount.reason }));
+      if (config.alertWebhook) {
+        const text = `Splinter: Kiro refused the hosted account (${kiroAccount.reason}). Sign the server in again: railway ssh, then splinter-kiro-login.`;
+        fetch(config.alertWebhook, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, content: text }), signal: AbortSignal.timeout(10_000) }).catch(() => {});
+      }
+    }
+  } else if (r?.status === 'observed' && !kiroAccount.ok) {
+    console.log(JSON.stringify({ level: 'info', msg: 'kiro account working again' }));
+    kiroAccount = { ok: true, since: null, reason: null };
+  }
+  return r;
+}
+const accountHeld = () => !kiroAccount.ok && Date.now() - Date.parse(kiroAccount.since) < ACCOUNT_HOLD_MS;
 let lastPassingReady = null;
 async function readiness() {
   // Which approved cases are running right now (case IDs only), so a visitor can tell whether Run joins their case.
-  const live = () => ({ busy: active.size >= config.maxActive, running: [...active.keys()].map((id) => store.get(id)?.caseId).filter(Boolean) });
-  if (Date.now() - readyCache.at < 15000 && readyCache.value) return { ...readyCache.value, ...live() };
+  const live = () => ({ maxActive: config.maxActive, busy: active.size >= config.maxActive, running: [...active.keys()].map((id) => store.get(id)?.caseId).filter(Boolean) });
+  const account = () => ({ account: { ...kiroAccount, retryAt: kiroAccount.ok ? null : new Date(Date.parse(kiroAccount.since) + ACCOUNT_HOLD_MS).toISOString() } });
+  if (accountHeld()) {
+    const base = lastPassingReady ?? { kiro: { installed: true, version: null, authenticated: true, capable: true }, platformSupported: process.platform !== 'win32', mode: config.mode, retentionDays: config.retentionDays, crew: { reachable: false, dashboard: null }, cases: hostedCases().length };
+    return { ...base, kiro: { ...base.kiro, capable: false, ...account() }, ...live() };
+  }
+  if (Date.now() - readyCache.at < 15000 && readyCache.value) return { ...readyCache.value, kiro: { ...readyCache.value.kiro, ...account() }, ...live() };
   // While a run is using Kiro, reuse the last passing preflight instead of starting a second kiro-cli process: two
   // processes refreshing the same sign-in at once can get the session revoked.
-  if (active.size > 0 && lastPassingReady) return { ...lastPassingReady, ...live() };
+  if (active.size > 0 && lastPassingReady) return { ...lastPassingReady, kiro: { ...lastPassingReady.kiro, ...account() }, ...live() };
   const out = { kiro: { installed: false, version: null }, crew: { reachable: false }, cases: hostedCases().length, ...live() };
   try {
     const { stdout } = await pexec(config.kiroBin, ['--version'], { timeout: 10_000 });
@@ -147,6 +176,7 @@ async function readiness() {
   const passing = out.platformSupported && out.kiro.installed && out.kiro.authenticated && out.kiro.capable;
   readyCache = passing ? { at: Date.now(), value: out } : { at: 0, value: null };
   if (passing) lastPassingReady = out;
+  out.kiro = { ...out.kiro, ...account() };
   return out;
 }
 
@@ -181,7 +211,7 @@ async function execute(run, kase) {
       },
       runners: {
         reference: runReference,
-        kiro: (o) => runKiro({ ...o, kiroBin: config.kiroBin, model: config.kiroModel }),
+        kiro: async (o) => noteKiroOutcome(await runKiro({ ...o, kiroBin: config.kiroBin, model: config.kiroModel })),
         crew: ({ task, cancelled }) => dispatchCrewTask({ task, cancelled, cfg: crewConfig() }).catch((e) => ({ ok: false, taskId: null, outcome: null, result: '', credits: null, elapsed: null, error: `Crew unreachable: ${String(e?.message ?? e).slice(0, 160)}` })),
         exporter: async (x) => {
           const kiroClient = x.verification.at(-1)?.target?.clientInfo;
@@ -197,6 +227,9 @@ async function execute(run, kase) {
     });
     run.state = isCancelled() ? "cancelled" : result.state;
     run.message = isCancelled() ? "Investigation cancelled or time budget exhausted." : result.message;
+    if (!isCancelled() && (result.baselineReasons ?? []).some((x) => /auth_unavailable/.test(String(x)))) {
+      run.message = 'Kiro refused the account this server runs under, so this run says nothing about the case. The operator needs to sign the server in again.';
+    }
     run.result = redact({
       probeCount: result.probeCount,
       trace: result.trace,

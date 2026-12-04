@@ -29,6 +29,21 @@ test('health and readiness never fake availability', async () => {
   assert.equal(r.crew.reachable, false);
 });
 
+test('an account refusal seen in a real run pauses readiness, and a working run clears it', async () => {
+  const { noteKiroOutcome } = await import('../server/index.mjs');
+  noteKiroOutcome({ status: 'auth_unavailable', reason: 'ModelRegistryAccessDeniedError' });
+  let r = await (await fetch(`${base}/api/ready`)).json();
+  assert.equal(r.kiro.capable, false);
+  assert.equal(r.kiro.account.ok, false);
+  assert.equal(r.kiro.account.reason, 'ModelRegistryAccessDeniedError');
+  assert.ok(Date.parse(r.kiro.account.retryAt) > Date.now());
+  assert.equal(r.maxActive, config.maxActive);
+  noteKiroOutcome({ status: 'observed' });
+  r = await (await fetch(`${base}/api/ready`)).json();
+  assert.equal(r.kiro.account.ok, true);
+  assert.equal(r.kiro.account.retryAt, null);
+});
+
 test('start accepts only {caseId} as JSON', async () => {
   let r = await post('{"caseId":"x","cmd":"rm -rf /"}');
   assert.equal(r.status, 400);

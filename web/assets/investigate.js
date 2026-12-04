@@ -203,14 +203,16 @@
       btn.disabled = true;
       notice(ready?.mode === 'local'
         ? 'Kiro preflight is incomplete: check the supported platform, CLI authentication (kiro-cli login) and harness flags. Earlier runs remain viewable.'
-        : 'Live runs are paused: the server could not confirm its Kiro sign-in. This page checks again every 15 seconds. The recorded evidence below is unaffected.');
+        : ready?.kiro?.account && ready.kiro.account.ok === false
+          ? `Live runs are paused: Kiro refused this server's account in its last run (${ready.kiro.account.reason}). The operator has been alerted; a run may retry after ${new Date(ready.kiro.account.retryAt).toLocaleTimeString()}. This page checks again every 15 seconds. The recorded evidence below is unaffected.`
+          : 'Live runs are paused: the server could not confirm its Kiro sign-in. This page checks again every 15 seconds. The recorded evidence below is unaffected.');
       recheckPreflight();
     } else if (ready && ready.busy) {
       const running = (ready.running ?? [])[0];
       const runningTitle = cases.find((c) => c.id === running)?.title;
       notice(running === kase.id
         ? `This case is already running for another visitor. Pressing Run opens that investigation so you can watch it live.`
-        : `Another case is running${runningTitle ? `: ${runningTitle}` : ''}. One investigation runs at a time; try again in a minute or two.`);
+        : `Another case is running${runningTitle ? `: ${runningTitle}` : ''}. ${(ready.maxActive ?? 1) > 1 ? `Up to ${ready.maxActive} investigations run at once` : "One investigation runs at a time"}; try again in a minute or two.`);
       btn.disabled = false;
     } else btn.disabled = false;
   }

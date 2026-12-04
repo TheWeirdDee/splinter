@@ -146,7 +146,8 @@ node --env-file=.env server/index.mjs</code></pre></div>
         <li><code>gzip -c $H/.local/share/kiro-cli/data.sqlite3 | base64 -w0 | railway variable set KIRO_AUTH_SEED --stdin</code>. The deploy that follows writes it to the volume once; Splinter never sees the variable.</li>
         <li>Verify with a new public run as above, then <code>railway variable delete KIRO_AUTH_SEED</code> and <code>rm -rf $H</code>, so only the server holds the session.</li>
       </ol>
-      <p><b>Open question (hypothesis, not confirmed):</b> on 4 December 2026 the operator's local kiro-cli lost model access shortly after the hosted session refreshed, while the hosted runner kept working. One possible cause is that an account keeps only one working kiro-cli session at a time. Until a before-and-after test settles it, avoid using the same account's kiro-cli elsewhere while the public site must stay up, and re-run the check above after any local sign-in.</p>
+      <p><b>Signing in elsewhere is safe.</b> On 4 December 2026 the operator's local kiro-cli lost model access while the hosted runner kept working, which raised the question of whether an account keeps only one working session. A before-and-after test ruled that out: after a fresh local Google sign-in on the same account, a local probe and a hosted run both completed, including one pair run at the same moment. A stale local session is fixed by <code>kiro-cli logout</code> and a fresh sign-in. What does break is running many kiro-cli processes on one session at once: twelve parallel probes revoked a local session, and three hosted investigations started together all timed out inside Kiro while each completes alone. That is why the hosted runner keeps <code>SPLINTER_MAX_ACTIVE=1</code>.</p>
+      <p><b>Account refusals are detected from real runs.</b> <code>kiro-cli whoami</code> only reads the stored sign-in and keeps passing after an account loses model access. So when a run sees Kiro refuse the account, the server logs <code>kiro account refused</code> at error level, posts to <code>SPLINTER_ALERT_WEBHOOK</code> if set (Slack or Discord incoming webhook), pauses new runs for five minutes with a plain notice to visitors, and then lets a run retry. The first run that gets through clears it.</p>
     </section>
 
     <!-- ================= RUN LOCALLY ================= -->
@@ -196,7 +197,8 @@ npm run test:integration   # full pipeline with a test fixture in place of Kiro 
             <tr><td><code>PORT</code></td><td><code>8080</code></td><td>HTTP port.</td></tr>
             <tr><td><code>HOST</code></td><td><code>127.0.0.1</code></td><td>Bind address.</td></tr>
             <tr><td><code>SPLINTER_DATA_DIR</code></td><td><code>./.data</code></td><td>Where run records and verified ZIPs are stored. Use a persistent volume when hosted.</td></tr>
-            <tr><td><code>SPLINTER_MAX_ACTIVE</code></td><td><code>1</code></td><td>Investigations that may run at once.</td></tr>
+            <tr><td><code>SPLINTER_MAX_ACTIVE</code></td><td><code>1</code></td><td>Investigations that may run at once. Keep 1 when every run shares one Kiro session.</td></tr>
+            <tr><td><code>SPLINTER_ALERT_WEBHOOK</code></td><td>unset</td><td>Slack or Discord incoming-webhook URL; posted once when Kiro refuses the server's account.</td></tr>
             <tr><td><code>SPLINTER_STARTS_PER_HOUR</code></td><td><code>6</code></td><td>New runs allowed per client address per hour.</td></tr>
             <tr><td><code>SPLINTER_RETENTION_DAYS</code></td><td><code>14</code></td><td>Finished runs older than this are deleted.</td></tr>
             <tr><td><code>SPLINTER_TRUST_PROXY</code></td><td><code>0</code></td><td>Set to <code>1</code> only behind a proxy that sets <code>X-Forwarded-For</code>; used for rate limiting.</td></tr>
