@@ -6,9 +6,9 @@
 
 **When an MCP tool works in one client and Kiro never calls it, Splinter proves it, shrinks it, and hands you a reproduction that was re-run from a clean install.**
 
-**Try it now:** [splinter-production-79c2f415.up.railway.app](https://splinter-production-79c2f415.up.railway.app/) · **Watch:** [3-minute demo on YouTube](https://youtu.be/gi5jqE3SZPA)
+**Try it now:** [splinter-production-79c2f415.up.railway.app](https://splinter-production-79c2f415.up.railway.app/) · **Watch:** [2:38 demo on YouTube](https://youtu.be/gi5jqE3SZPA)
 
-run one of three live Kiro compatibility checks on the [public site](https://splinter-production-79c2f415.up.railway.app/investigate), no sign-up. None of these cases reproduces a failure on kiro-cli 3.8.1, so they end at a verdict and produce no reduced case or ZIP. Reduction, Kiro Crew and the verified ZIP run only when a failure reproduces; Crew takes part only in local runs with a Crew gateway.
+Run one of three live Kiro compatibility checks on the [public site](https://splinter-production-79c2f415.up.railway.app/investigate), no sign-up. None of these cases reproduces a failure on kiro-cli 3.8.1, so they end at a verdict and produce no reduced case or ZIP. Reduction, Kiro Crew and the verified ZIP run only when a failure reproduces; Crew takes part only in local runs with a Crew gateway.
 
 [![Checks](https://github.com/TheWeirdDee/splinter/actions/workflows/ci.yml/badge.svg)](https://github.com/TheWeirdDee/splinter/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-c8f560.svg)](LICENSE)
