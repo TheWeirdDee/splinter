@@ -70,6 +70,8 @@
       const same = data.cases.every((c) => c.kiroCli === data.cases[0].kiroCli);
       const stat = (n, label) => el('div', { class: 'ev-stat' }, el('strong', { text: n }), el('span', { text: label }));
       sum.append(stat(String(data.cases.length), `investigations on ${same ? data.cases[0].kiroCli : 'real kiro-cli'}`), stat(String(reported), 'publicly reported Kiro issues re-run'), stat(String(pairs), 'paired runs, all calls from the server log'), stat(data.cases.every((c) => c.state === 'completed_no_divergence') ? 'No divergence' : 'Mixed', 'in every investigation'));
+      const ideChecks = data.cases.filter((c) => c.ide).length;
+      if (ideChecks) sum.append(stat(String(ideChecks), `Kiro IDE check${ideChecks > 1 ? 's' : ''}${data.cases.every((c) => !c.ide || c.ide.verdict === 'no_divergence') ? ', also no divergence' : ''}`));
       if (data.crew) sum.append(stat('1', 'validated Kiro Crew proposal'));
     }
     if (!data.cases.length) list.append(el('p', { class: 'muted', text: 'No recorded evidence is published yet.' }));
@@ -92,7 +94,7 @@
       const add = (k, v) => facts.append(el('dt', { text: k }), el('dd', { text: v }));
       if (c.reportedOn) add('Reported on', c.reportedOn);
       add('Tested on', `${c.kiroCli} (${c.kiroClient}), headless on Linux`);
-      if (c.ide) add('Also tested on', `Kiro IDE ${c.ide.ideVersion} on ${c.ide.os}: ${c.ide.pairs.filter((p) => (p.kiroCalls ?? []).includes(c.target)).length} of ${c.ide.pairs.length} runs called ${c.target} (prompt pasted by hand into new IDE chats; calls read from the server log)`);
+      if (c.ide) add('Also tested on', `Kiro IDE ${c.ide.ideVersion} on ${c.ide.os}: ${c.ide.pairs.filter((p) => (p.kiroCalls ?? []).includes(c.target)).length} of ${c.ide.pairs.length} runs called ${c.target} (prompt pasted by hand)`);
       add('Predicate', `Reference calls ${c.target}; Kiro calls ${c.control} but never ${c.target}`);
       add('Model', c.model);
       add('Protocol', c.protocolVersion ?? 'not recorded');

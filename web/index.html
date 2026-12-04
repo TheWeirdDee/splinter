@@ -96,7 +96,7 @@
 
     <ul class="checklist hand" aria-label="What Splinter uses">
       <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>Real Kiro CLI</li>
-      <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>A Kiro Crew task</li>
+      <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>A Kiro Crew task (local)</li>
       <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>Smaller tested case</li>
       <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>Clean-room re-run</li>
       <li><svg viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="5"/><path class="tick" d="M6 11.5l3.4 3.4L16.5 7"/></svg>A ZIP that runs</li>
@@ -359,6 +359,14 @@
       <details data-faq>
         <summary>What does Kiro Crew do here?</summary>
         <p>In a local run with a Kiro Crew gateway, a single Crew task reads the sanitised evidence and proposes which units look irrelevant. Splinter checks the proposal against the allowed vocabulary, tests it, and records whether it was kept. The reducer finishes the job either way. The hosted site has no Crew gateway, so hosted runs record that Crew did not take part.</p>
+      </details>
+      <details data-faq>
+        <summary>Did Splinter find a Kiro bug?</summary>
+        <p>Not one that reproduces today, and it says so. Two publicly reported Kiro issues did not reproduce: #10830 in kiro-cli 3.8.1 and in Kiro IDE 1.4.154 on Windows 11, and #12581 in kiro-cli 3.8.1. A wider search over unusual tool names and sixteen schema and metadata shapes also found Kiro calling the tool every time. Each result is a committed evidence file with a re-runnable case. Building Splinter against real Kiro did turn up two real problems: its own false "never called" verdict under the stateless MCP protocol, and a Kiro agent upgrade that grants file reads to an agent declared with no tools.</p>
+      </details>
+      <details data-faq>
+        <summary>Does it test the Kiro IDE?</summary>
+        <p>Investigations run headless kiro-cli, because the IDE has no headless mode. IDE checks are recorded separately: the same probe and sentinel servers run in an IDE workspace, the prompt is pasted into new IDE chats, and the calls are read from the server log. #10830, reported against the IDE, was checked this way on Kiro IDE 1.4.154 and is shown on its evidence card as an IDE result, never as CLI output.</p>
       </details>
       <details data-faq>
         <summary>What do I need to run a reproduction?</summary>

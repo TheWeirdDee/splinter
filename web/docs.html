@@ -103,7 +103,7 @@
       <p>For one approved case, Splinter:</p>
       <ol class="doc-steps">
         <li><b>Compares</b> the reference client and real Kiro CLI against Splinter's probe server, in fresh processes, several times.</li>
-        <li><b>Asks Kiro Crew</b> for one proposal of what to remove first, and validates it.</li>
+        <li><b>Asks Kiro Crew</b> (local runs with a Crew gateway) for one proposal of what to remove first, and validates it.</li>
         <li><b>Reduces</b> the tool list with delta debugging while the same failure holds, then checks every remaining unit on its own.</li>
         <li><b>Re-verifies</b> the reduced case in fresh runs.</li>
         <li><b>Exports</b> a ZIP, scans it, installs it in an empty directory and runs it again before offering it for download.</li>
@@ -112,7 +112,7 @@
         <p class="callout-title">Evidence comes from the server, not from the model</p>
         <p>Splinter's probe server writes every <code>tools/list</code> and <code>tools/call</code> it receives to its own log, tagged with the process and the client that sent it. Whether Kiro "called the tool" is read from that log. What the model writes is kept only as narration.</p>
       </div>
-      <p>Splinter is not a general MCP debugger. It supports one transport (stdio), one reference client and one predicate. The public site offers three approved cases and runs one active investigation at a time.</p>
+      <p>Splinter is not a general MCP debugger. It supports one transport (stdio), one reference client and one predicate. The public site offers three approved cases and runs one active investigation at a time. The Kiro IDE has no headless mode, so IDE observations are recorded separately by hand (see <a href="#ide-observations">Kiro IDE observations</a>).</p>
     </section>
 
     <!-- ================= QUICK START ================= -->
@@ -120,7 +120,7 @@
       <h2>Quick start</h2>
       <div class="callout">
         <p class="callout-title">Try it without installing anything</p>
-        <p>The <a href="/investigate">public workspace</a> runs the three recorded cases live against real <code>kiro-cli 3.8.1</code> on the server. No account is needed: the operator's Kiro account pays for the runs. One investigation runs at a time and each address can start a few per hour; a second visitor pressing Run watches the same run. The hosted server has no Kiro Crew gateway, so a hosted run that reproduced a failure would reduce without a Crew proposal and record that; the three hosted cases end at no divergence, so reduction, Crew and export are not reached. To investigate your own MCP server, or to see Crew take part, run Splinter locally with your own Kiro login.</p>
+        <p>The <a href="/investigate">public workspace</a> runs the three recorded cases live against real <code>kiro-cli 3.8.1</code> on the server. No account is needed: the operator's Kiro account pays for the runs. One investigation runs at a time and each address can start a few per hour; a second visitor pressing Run watches the same run. The host has 1 GB of memory and 2 vCPUs, and three investigations started together all timed out inside Kiro, so the limit stays at one. The hosted server has no Kiro Crew gateway, so a hosted run that reproduced a failure would reduce without a Crew proposal and record that; the three hosted cases end at no divergence, so reduction, Crew and export are not reached. To investigate your own MCP server, or to see Crew take part, run Splinter locally with your own Kiro login.</p>
       </div>
       <h3>Five-minute local run</h3>
       <ol class="doc-steps">
@@ -139,7 +139,7 @@ node --env-file=.env server/index.mjs</code></pre></div>
       <h3>Hosted runs</h3>
       <p>A hosted server needs a signed-in Kiro CLI but no browser: run <code>splinter-kiro-login</code> once inside the container (for example through <code>railway ssh</code>). It uses Kiro's device flow, so you approve a code from any device, and the session is kept on the <code>/data</code> volume across restarts. <code>KIRO_API_KEY</code> also works if your plan issues one. A hosted server runs only cases marked <code>"hosted": true</code>. Pressing <b>Run investigation</b> sends only the case ID; the page switches to a permanent <code>/runs/&lt;id&gt;</code> link and streams progress, and a second visitor pressing Run is attached to the same run.</p>
       <h3 id="hosted-session">Hosted Kiro session: check and recover</h3>
-      <p><b>Check model access, not just the login.</b> <code>/api/ready</code> reports <code>authenticated: true</code> from kiro-cli's stored sign-in; it does not prove Kiro can still reach a model. The real check is a run: open <a href="/investigate">/investigate</a>, run <b>Basic stdio compatibility</b>, and expect <b>No divergence</b>. A run that ends inconclusive with <code>auth_unavailable</code> (for example <code>ModelRegistryAccessDeniedError</code>) means the hosted session lost model access.</p>
+      <p><b>Check model access, not just the login.</b> <code>/api/ready</code> reports <code>authenticated: true</code> from kiro-cli's stored sign-in; it does not prove Kiro can still reach a model. The real check is a run: open <a href="/investigate">/investigate</a>, run <b>Basic stdio compatibility</b>, and expect <b>No divergence</b>. A run that ends with Kiro refusing the account (for example <code>ModelRegistryAccessDeniedError</code>) means the hosted session lost model access; the workspace then shows that reason and pauses runs. If <code>/api/ready</code> shows <code>authenticated: false</code> for several minutes, the stored sign-in itself is gone: on 4 December 2026 that happened during a Kiro service error and was fixed in minutes with the seed steps below.</p>
       <p><b>Who can recover it:</b> the owner of the Railway project. Either run <code>splinter-kiro-login</code> inside the container (<code>railway ssh</code>, which needs an SSH key on the Railway account), or seed a fresh session without SSH:</p>
       <ol class="doc-steps">
         <li>On any machine with kiro-cli, sign in a <em>dedicated</em> session in a throwaway home: <code>H=$(mktemp -d); HOME=$H kiro-cli login --use-device-flow</code>, choose the account's provider and approve the code (codes expire after about 5 minutes).</li>
@@ -183,7 +183,7 @@ npm run test:integration   # full pipeline with a test fixture in place of Kiro 
       <h3>Run controls and access</h3><p>Local mode provides history, deletion of finished runs, cancel, pause before the next pair, resume and linked reruns. Endpoints are <code>GET /api/runs</code>, <code>DELETE /api/runs/:id</code> and <code>POST /api/runs/:id/cancel|pause|resume|rerun</code>. Public mode refuses these operations. A non-loopback local bind requires <code>SPLINTER_ADMIN_TOKEN</code> of at least 24 characters; use the workspace authentication form.</p>
       <p>Reruns retain the original record and link the new environment; arbitrary-version regression matrices and shared user grants remain incomplete. Restart fails interrupted work rather than replaying side effects. Pause lets the current pair finish.</p>
       <h3>Evidence and completion</h3><p>The probe captures incoming/outgoing JSON-RPC and selected semantic events. Observations are redacted before storage and proposals. Candidate digests/removal sets, bounded stderr and negotiated revision are retained when observable. Target exposure remains unknown: repeated non-call is not proof of tool rejection. Candidate-only reproduction uses <code>completed_candidate</code>; <code>completed_reproduced</code> requires a verified package.</p>
-      <h3>Release status</h3><p><code>npm run check:release</code> passes in the verified-absence scope: three cases carry evidence from finished real kiro-cli investigations (two from publicly reported Kiro issues that did not reproduce in kiro-cli 3.8.1), and one real Kiro Crew proposal is recorded in <code>evidence/crew-check.json</code>. No Kiro defect is claimed. The public site at Railway runs the three evidenced cases live with a signed-in kiro-cli and also shows the recorded evidence (<code>SPLINTER_RELEASE_HOSTED=1</code> adds the hosted-proof checks). An automated accessibility pass (axe-core, WCAG 2.2 AA rules, both themes, desktop and mobile) and a keyboard pass found no issues; a screen-reader review by a person and native Crew app installation still need separate review.</p>
+      <h3>Release status</h3><p><code>npm run check:release</code> passes in the verified-absence scope: three cases carry evidence from finished real kiro-cli investigations (two from publicly reported Kiro issues that did not reproduce in kiro-cli 3.8.1), and one real Kiro Crew proposal is recorded in <code>evidence/crew-check.json</code>. No Kiro defect is claimed. The public site at Railway runs the three evidenced cases live with a signed-in kiro-cli and also shows the recorded evidence (<code>SPLINTER_RELEASE_HOSTED=1</code> adds the hosted-proof checks). #10830 was also run in Kiro IDE 1.4.154 on Windows 11, the surface it was reported against, and did not reproduce there either (3 of 3 runs called the tool; <code>evidence/kiro-ide-kiro-10830-output-oneof.json</code>). A search for a failure that reproduces in current Kiro screened unusual tool names and sixteen schema and metadata shapes; kiro-cli 3.8.1 called the target in every one, so no hosted case reaches reduction or export. An automated accessibility pass (axe-core, WCAG 2.2 AA rules, both themes, desktop and mobile) and a keyboard pass found no issues; a screen-reader review by a person and native Crew app installation still need separate review.</p>
     </section>
 
     <!-- ================= CONFIGURATION ================= -->
@@ -315,7 +315,7 @@ npm run test:integration   # full pipeline with a test fixture in place of Kiro 
     <!-- ================= KIRO CREW ================= -->
     <section id="kiro-crew" class="doc-sec">
       <h2>Kiro Crew</h2>
-      <p>One Crew task per run proposes which units to remove first. The task text includes only sanitised evidence (tool names, counts, which calls happened, Kiro's client info) and the exact list of removable units. It tells the agent not to run commands, edit files or call tools.</p>
+      <p>One Crew task per run proposes which units to remove first. Crew takes part only where a Kiro Crew gateway runs on the same host, which means local runs: the hosted site has none (its 1 GB container cannot fit the gateway and a sub-agent beside an investigation). The task text includes only sanitised evidence (tool names, counts, which calls happened, Kiro's client info) and the exact list of removable units. It tells the agent not to run commands, edit files or call tools.</p>
       <h3>Gateway calls</h3>
       <div class="table-wrap" role="region" aria-label="Crew gateway calls" tabindex="0">
         <table>
@@ -415,7 +415,7 @@ node reproduce.mjs --json            # machine-readable summary</code></pre></di
           <thead><tr><th scope="col">Route</th><th scope="col">Returns</th></tr></thead>
           <tbody>
             <tr><td><code>GET /api/health</code></td><td><code>{ ok, version }</code></td></tr>
-            <tr><td><code>GET /api/ready</code></td><td>Kiro CLI installed and version, Crew reachable, number of hosted cases, whether the runner is busy. Only a passing check is cached, for 15 seconds.</td></tr>
+            <tr><td><code>GET /api/ready</code></td><td>Kiro CLI installed and version, sign-in, and <code>kiro.account</code> (whether a recent run saw Kiro refuse the account, the reason, and when runs may retry); Crew reachable; number of hosted cases; <code>maxActive</code>; whether the runner is busy. Only a passing check is cached, for 15 seconds.</td></tr>
             <tr><td><code>GET /api/cases</code></td><td>Hosted cases: id, version, title, summary, provenance, transport, target, control, tool and unit counts, budget, predicate hash.</td></tr>
             <tr><td><code>POST /api/runs</code></td><td>Start or join a run. <code>202</code> with <code>{ run, reused: false }</code>, or <code>200</code> with <code>reused: true</code>.</td></tr>
             <tr><td><code>GET /api/runs/&lt;id&gt;</code></td><td><code>{ run, active }</code>: state, message, event sequence, result and artifact summary.</td></tr>
@@ -473,11 +473,13 @@ data: {"seq":12,"type":"probe.completed","at":"…","data":{"label":"baseline","
   "hosted": false
 }</code></pre></div>
       <ul>
-        <li><code>id</code>: lowercase letters, digits and hyphens. <code>provenance.kind</code>: <code>observed_current</code>, <code>observed_historical</code> or <code>controlled_fault</code>.</li>
+        <li><code>id</code>: lowercase letters, digits and hyphens. <code>provenance.kind</code>: <code>observed_current</code>, <code>observed_historical</code>, <code>controlled_fault</code>, <code>controlled_compatibility</code> or <code>user_supplied</code>. Optional <code>provenance.reportedOn</code> names the surface and build a public report was made against (for example <code>Kiro IDE 1.0.309 on Windows 11</code>); the evidence page shows it beside what Splinter tested on.</li>
         <li><code>spec.json</code>: <code>{ serverName?, serverVersion?, tools: [...] }</code> with 2 to 200 uniquely named tools, including the target and the control (which must differ).</li>
         <li>Public mode exposes only cases with <code>"hosted": true</code>. Local mode also exposes private cases from SPLINTER_CASES_DIR.</li>
         <li>Run <code>npm run check</code> after adding a case; it loads and validates every case.</li>
       </ul>
+      <h3 id="ide-observations">Kiro IDE observations</h3>
+      <p>The Kiro IDE has no headless mode, so it cannot run inside an investigation. To check a case on the IDE, open a workspace whose <code>.kiro/settings/mcp.json</code> starts Splinter's probe server (with the case's <code>spec.json</code>) and the sentinel server, trust the workspace and restart the IDE so it loads them, then paste the probe prompt into a new chat once per run. Calls are read from the probe server's log, as for the CLI. <code>node scripts/record-ide-evidence.mjs --case &lt;id&gt; --workspace &lt;dir&gt; --ide-version &lt;x.y.z&gt;</code> pairs each IDE run with a fresh reference run and writes <code>evidence/kiro-ide-&lt;id&gt;.json</code>; it refuses a log from any client that is not Kiro and a spec that differs from the case. The record states that the prompt was pasted by hand, and the evidence page shows it as a separate surface, never as CLI output.</p>
     </section>
 
     <!-- ================= DATA AND SECRETS ================= -->
